@@ -1,0 +1,86 @@
+<header class="toolbar">
+  <div class="heading">
+    <h2>{{ song().title }}</h2>
+    @if (song().subtitle) {
+    <p class="subtitle">{{ song().subtitle }}</p>
+    }
+  </div>
+  <div class="tools">
+    <label class="fit-toggle">
+      <input type="checkbox" [checked]="fitting()" (change)="fitPreference.toggle()" />
+      Přizpůsobit stránce
+    </label>
+    <label class="fit-toggle uppercase-toggle">
+      <input type="checkbox" [checked]="uppercase()" (change)="uppercasePreference.toggle()" />
+      Velká písmena
+    </label>
+    <span class="group" aria-label="Velikost písma">
+      <button type="button" (click)="zoom(-2)" [disabled]="fitting()" aria-label="Zmenšit písmo">
+        A−
+      </button>
+      @if (fitting()) {
+      <output class="fit-size">{{ fit().fontSize }} px</output>
+      }
+      <button type="button" (click)="zoom(2)" [disabled]="fitting()" aria-label="Zvětšit písmo">
+        A+
+      </button>
+    </span>
+    <span class="group" aria-label="Transpozice">
+      <button type="button" (click)="transpose(-1)" aria-label="Transponovat dolů">♭</button>
+      <output class="semitones">{{ transposeLabel() }}</output>
+      <button type="button" (click)="transpose(1)" aria-label="Transponovat nahoru">♯</button>
+      <button type="button" (click)="semitones.set(0)" [disabled]="semitones() === 0">Reset</button>
+    </span>
+    <button
+      type="button"
+      (click)="screen.toggleFullscreen()"
+      [attr.aria-pressed]="screen.fullscreen()"
+    >
+      Celá obrazovka
+    </button>
+    @if (screen.wakeLockSupported) {
+    <button
+      type="button"
+      (click)="screen.toggleKeepAwake()"
+      [attr.aria-pressed]="screen.keepAwake()"
+    >
+      Nezhasínat
+    </button>
+    }
+    <button type="button" (click)="edit.emit()">Upravit</button>
+    <button type="button" (click)="exportSong.emit()">Exportovat</button>
+    <button type="button" class="danger" (click)="remove()">
+      {{ song().demo ? 'Skrýt' : 'Smazat' }}
+    </button>
+    @if (library.activePlaylist(); as playlist) {
+    <button type="button" (click)="library.removeFromPlaylist(playlist.id, song().id)">
+      Odebrat z playlistu
+    </button>
+    } @if (otherPlaylists().length) {
+    <select aria-label="Přidat do playlistu" (change)="addToPlaylist($event)">
+      <option value="">Přidat do playlistu…</option>
+      @for (playlist of otherPlaylists(); track playlist.id) {
+      <option [value]="playlist.id">{{ playlist.name }}</option>
+      }
+    </select>
+    }
+  </div>
+</header>
+<div
+  #stage
+  class="stage"
+  [class.scrollable]="scrollable()"
+  (pointerdown)="onPointerDown($event)"
+  (pointerup)="onPointerUp($event)"
+  (pointercancel)="onPointerCancel($event)"
+>
+  <app-song-lines
+    #lyrics
+    class="lyrics"
+    [class.fitted]="fitting()"
+    [style.font-size.px]="effectiveFontSize()"
+    [style.column-count]="effectiveColumns()"
+    [song]="rendered()"
+    [uppercase]="uppercase()"
+  />
+</div>

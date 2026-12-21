@@ -1,0 +1,208 @@
+import { TestBed } from '@angular/core/testing';
+import { DEMO_SONGS } from './demo-songs';
+import { Library } from './library';
+import { MemoryStorage } from './memory-storage';
+import { Playlist, SongEntry, StoredSong } from './models';
+import { SongStorage } from './storage';
+
+const DEMOS: SongEntry[] = [
+  { id: 'demo:x', title: 'Demo X', source: '[C]x', demo: true },
+  { id: 'demo:y', title: 'Demo Y', source: '[G]y', demo: true },
+];
+
+function setup(): { storage: MemoryStorage; create: () => Promise<Library> } {
+  const storage = new MemoryStorage();
+  TestBed.configureTestingModule({
+    providers: [
+      { provide: SongStorage, useValue: storage },
+      { provide: DEMO_SONGS, useValue: DEMOS },
+    ],
+  });
+  return {
+    storage,
+    create: async () => {
+      const library = TestBed.inject(Library);
+      await library.load();
+      return library;
+    },
+  };
+}
+
+describe('Library persistence', () => {
+  it('stores a new song, deriving its title from the source, and shows it after reload', async () => {
+    const { storage, create } = setup();
+    const library = await create();
+    const source = '{title: Pisnicka}\n{subtitle: Autor Q}\n[D]la';
+    const id = await library.addSong(source);
+    expect(storage.data.songs.get(id)).toMatchObject({ title: 'Pisnicka', source });
+    expect(library.songs().map((s) => s.title)).toEqual(['Demo X', 'Demo Y', 'Pisnicka']);
+    expect(library.songs().at(-1)?.subtitle).toBe('Autor Q');
+
+    TestBed.resetTestingModule();
+    const again = setup();
+    for (const [k, v] of storage.data.songs) again.storage.data.songs.set(k, v);
+    expect((await again.create()).songs().at(-1)?.title).toBe('Pisnicka');
+  });
+
+  it('creates a new song from the template with its title', async () => {
+    const { create } = setup();
+    const library = await create();
+    const id = await library.addSong();
+    expect(library.songs().find((s) => s.id === id)).toMatchObject({
+      title: 'Nová píseň',
+      source: '{title: Nová píseň}\n\n{c:Sloka}\n',
+    });
+  });
+
+  it('keeps songs sorted by title using Czech collation', async () => {
+    const { create } = setup();
+    const library = await create();
+    await library.addSong('{title: Čáp}');
+    await library.addSong('{title: Cena}');
+    await library.addSong('{title: Zebra}');
+    expect(library.songs().map((s) => s.title)).toEqual([
+      'Cena',
+      'Čáp',
+      'Demo X',
+      'Demo Y',
+      'Zebra',
+    ]);
+  });
+
+  it('re-derives the title from the source on every save, including a changed {title:}', async () => {
+    const { storage, create } = setup();
+    const library = await create();
+    const id = await library.addSong('{title: Stary nazev}\n[C]a');
+    await library.saveSong(id, '{title: Novy nazev}\n{subtitle: Kapela 7}\n[C]a');
+    expect(library.songs().find((s) => s.id === id)).toMatchObject({
+      title: 'Novy nazev',
+      subtitle: 'Kapela 7',
+    });
+    expect(storage.data.songs.get(id)).toMatchObject({ title: 'Novy nazev' });
+  });
+
+  it('saves edits of a demo song as an override and restores it later', async () => {
+    const { storage, create } = setup();
+    const library = await create();
+    await library.saveSong('demo:y', '{title: Y2}\n[A]new');
+    expect(library.songs().find((s) => s.id === 'demo:y')).toMatchObject({
+      title: 'Y2',
+      source: '{title: Y2}\n[A]new',
+      demo: true,
+    });
+    expect(library.hasHiddenDemos()).toBe(true);
+
+    await library.restoreDemos();
+    expect(library.songs()[1]?.title).toBe('Demo Y');
+    expect(storage.data.songs.size).toBe(0);
+  });
+
+  it('hides a deleted demo song and removes it from playlists', async () => {
+    const { storage, create } = setup();
+    const library = await create();
+    await library.createPlaylist('Set');
+    const playlistId = library.playlists()[0]?.id as string;
+    await library.addToPlaylist(playlistId, 'demo:x');
+    await library.deleteSong('demo:x');
+    expect(library.songs().map((s) => s.id)).toEqual(['demo:y']);
+    expect(storage.data.songs.get('demo:x')).toMatchObject({ hidden: true });
+    expect(library.playlists()[0]?.songIds).toEqual([]);
+  });
+
+  it('deletes a user song from storage and clears the selection', async () => {
+    const { storage, create } = setup();
+    const library = await create();
+    const id = await library.addSong();
+    library.select(id);
+    await library.deleteSong(id);
+    expect(storage.data.songs.has(id)).toBe(false);
+    expect(library.selected()).toBeUndefined();
+  });
+
+  it('imports only .spt files, taking the title from {title:} or else the file name', async () => {
+    const { create } = setup();
+    const library = await create();
+    await library.importFiles([
+      new File(['[E]one'], 'first.spt'),
+      new File(['nope'], 'notes.txt'),
+      new File(['{title: Druha pisen}\n[A]two'], 'Second.SPT'),
+    ]);
+    expect(
+      library
+        .songs()
+        .slice(2)
+        .map((s) => s.title),
+    ).toEqual(['Druha pisen', 'first']);
+    expect(library.selected()?.title).toBe('Druha pisen');
+  });
+
+  it('keeps the file-name title of an imported song after reload', async () => {
+    const { storage, create } = setup();
+    await (await create()).importFiles([new File(['[E]one'], 'bez-titulku.spt')]);
+    TestBed.resetTestingModule();
+    const again = setup();
+    for (const [k, v] of storage.data.songs) again.storage.data.songs.set(k, v);
+    expect((await again.create()).songs()[0]?.title).toBe('bez-titulku');
+  });
+
+  it('falls back to a default title when the source has none', async () => {
+    const { create } = setup();
+    const library = await create();
+    const id = await library.addSong('[C]x');
+    await library.saveSong(id, '{title:   }\n[C]x');
+    expect(library.songs().find((s) => s.id === id)?.title).toBe('Bez názvu');
+  });
+});
+
+describe('Library playlists', () => {
+  it('persists playlist creation, ordering, and filters the list in playlist order', async () => {
+    const { storage, create } = setup();
+    const library = await create();
+    await library.createPlaylist('  Mass ');
+    const playlist = library.activePlaylist() as Playlist;
+    expect(playlist.name).toBe('Mass');
+    await library.addToPlaylist(playlist.id, 'demo:x');
+    await library.addToPlaylist(playlist.id, 'demo:y');
+    await library.moveInPlaylist(playlist.id, 'demo:y', -1);
+    expect(library.visible().map((s) => s.id)).toEqual(['demo:y', 'demo:x']);
+    expect((storage.data.playlists.get(playlist.id) as Playlist).songIds).toEqual([
+      'demo:y',
+      'demo:x',
+    ]);
+    library.query.set('x');
+    expect(library.visible().map((s) => s.id)).toEqual(['demo:x']);
+  });
+
+  it('renames and deletes a playlist, resetting the active filter', async () => {
+    const { storage, create } = setup();
+    const library = await create();
+    await library.createPlaylist('Old');
+    const id = library.playlists()[0]?.id as string;
+    await library.renamePlaylist(id, 'New');
+    expect(library.activePlaylist()?.name).toBe('New');
+    await library.deletePlaylist(id);
+    expect(library.activePlaylistId()).toBeNull();
+    expect(storage.data.playlists.size).toBe(0);
+  });
+
+  it('ignores blank playlist names and operations on unknown playlists', async () => {
+    const { storage, create } = setup();
+    const library = await create();
+    await library.createPlaylist('   ');
+    await library.addToPlaylist('nope', 'demo:x');
+    expect(library.playlists()).toEqual([]);
+    expect(storage.data.playlists.size).toBe(0);
+  });
+
+  it('loads persisted playlists and songs on startup', async () => {
+    const { storage, create } = setup();
+    const song: StoredSong = { id: 'u7', title: 'Seven', source: '{title: Seven}\n[C]7' };
+    storage.data.songs.set(song.id, song);
+    storage.data.playlists.set('p', { id: 'p', name: 'Zed', songIds: ['u7'] } as Playlist);
+    storage.data.playlists.set('q', { id: 'q', name: 'Alpha', songIds: [] } as Playlist);
+    const library = await create();
+    expect(library.playlists().map((p) => p.name)).toEqual(['Alpha', 'Zed']);
+    expect(library.songs().find((x) => x.id === 'u7')?.title).toBe('Seven');
+    expect(library.loaded()).toBe(true);
+  });
+});

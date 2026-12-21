@@ -1,0 +1,9 @@
+packages:
+  - packages/*
+  - apps/*
+# Dependency lifecycle scripts stay disabled (esbuild/lmdb etc. ship prebuilt binaries via optional deps).
+allowBuilds:
+  '@parcel/watcher': false
+  esbuild: false
+  lmdb: false
+  msgpackr-extract: false

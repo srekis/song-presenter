@@ -1,0 +1,76 @@
+:root {
+  color-scheme: light dark;
+  --bg: #ffffff;
+  --panel: #f3f4f8;
+  --fg: #1b1d27;
+  --muted: #6a6f85;
+  --border: #d6d9e4;
+  --selected: #dfe6fb;
+  --accent: #1e3a8a;
+  --chord-color: #b4231a;
+  font-family: system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #14161d;
+    --panel: #1b1e28;
+    --fg: #e6e8f0;
+    --muted: #9aa0b8;
+    --border: #2e3242;
+    --selected: #283159;
+    --accent: #5b7be0;
+    --chord-color: #ff8a7a;
+  }
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+}
+button,
+.button,
+select,
+input[type='text'],
+input[type='search'] {
+  font: inherit;
+  color: inherit;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0.4rem 0.7rem;
+}
+button,
+.button {
+  cursor: pointer;
+}
+button:hover:not(:disabled),
+.button:hover {
+  background: var(--selected);
+}
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+button[aria-pressed='true'] {
+  background: var(--selected);
+  border-color: var(--accent);
+}
+.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+.primary:hover:not(:disabled) {
+  background: var(--accent);
+  filter: brightness(1.15);
+}
+.danger {
+  color: var(--chord-color);
+}
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}

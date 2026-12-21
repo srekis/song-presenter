@@ -1,0 +1,73 @@
+import { parseSpt } from '@song-presenter/core';
+import { Playlist, SongEntry, StoredSong } from './models';
+
+/** Strips diacritics and case so that "Nocni" finds "Noční". */
+export function normalize(text: string): string {
+  return text
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLowerCase();
+}
+
+export const DEFAULT_TITLE = 'Bez názvu';
+/** Source of a freshly created song. */
+export const NEW_SONG_SOURCE = '{title: Nová píseň}\n\n{c:Sloka}\n';
+
+/** Title (from `{title:}`, else the fallback) and subtitle of a source. */
+export function describeSong(
+  source: string,
+  fallbackTitle = '',
+): { title: string; subtitle?: string } {
+  const { title, subtitle } = parseSpt(source, fallbackTitle);
+  return { title: title.trim() || DEFAULT_TITLE, subtitle: subtitle?.trim() || undefined };
+}
+
+/** Builds a list entry whose title and subtitle are derived from the source. */
+export function toEntry(
+  id: string,
+  source: string,
+  demo: boolean,
+  fallbackTitle?: string,
+): SongEntry {
+  return { id, source, demo, ...describeSong(source, fallbackTitle) };
+}
+
+const byTitle = (a: SongEntry, b: SongEntry): number => a.title.localeCompare(b.title, 'cs');
+
+/** Demo songs overridden/hidden by stored records plus user songs, sorted by title. */
+export function mergeSongs(demos: SongEntry[], stored: StoredSong[]): SongEntry[] {
+  const byId = new Map(stored.map((s) => [s.id, s]));
+  const demoIds = new Set(demos.map((d) => d.id));
+  const merged: SongEntry[] = [];
+  for (const demo of demos) {
+    const override = byId.get(demo.id);
+    if (!override) merged.push(demo);
+    else if (!override.hidden) merged.push(toEntry(demo.id, override.source, true, override.title));
+  }
+  for (const s of stored) {
+    if (!demoIds.has(s.id) && !s.hidden) merged.push(toEntry(s.id, s.source, false, s.title));
+  }
+  return merged.sort(byTitle);
+}
+
+/** Songs of a playlist in playlist order (or all songs), filtered by title/subtitle query. */
+export function visibleSongs(
+  songs: SongEntry[],
+  playlist: Playlist | undefined,
+  query: string,
+): SongEntry[] {
+  const byId = new Map(songs.map((s) => [s.id, s]));
+  const base = playlist
+    ? playlist.songIds.map((id) => byId.get(id)).filter((s): s is SongEntry => !!s)
+    : songs;
+  const q = normalize(query.trim());
+  return q ? base.filter((s) => normalize(`${s.title}\n${s.subtitle ?? ''}`).includes(q)) : base;
+}
+
+/** File name for exporting: slugified title without diacritics, `pisen` when nothing remains. */
+export function exportFileName(title: string): string {
+  const slug = normalize(title)
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+  return `${slug || 'pisen'}.spt`;
+}

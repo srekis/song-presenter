@@ -1,0 +1,37 @@
+<header class="topbar">
+  <button
+    type="button"
+    class="menu"
+    aria-label="Seznam písní"
+    [attr.aria-expanded]="drawerOpen()"
+    (click)="drawerOpen.set(!drawerOpen())"
+  >
+    ☰
+  </button>
+  <strong>Song Presenter</strong>
+</header>
+<app-sidebar
+  class="sidebar"
+  [class.open]="drawerOpen()"
+  (newSong)="newSong()"
+  (importFiles)="import($event)"
+  (picked)="pickedSong()"
+/>
+@if (drawerOpen()) {
+<div class="backdrop" (click)="drawerOpen.set(false)"></div>
+}
+<main>
+  @if (library.selected(); as song) { @if (editing()) {
+  <app-song-editor [song]="song" (save)="save(song.id, $event)" (discard)="editing.set(false)" />
+  } @else {
+  <app-song-view [song]="song" (edit)="editing.set(true)" (exportSong)="exportSong(song)" />
+  } } @else {
+  <p class="placeholder">
+    {{ library.loaded() ? 'Vyberte píseň ze seznamu nebo sem přetáhněte soubory .spt.' : 'Načítání…'
+    }}
+  </p>
+  }
+</main>
+@if (dragging()) {
+<div class="drop">Pusťte soubory .spt pro import</div>
+}

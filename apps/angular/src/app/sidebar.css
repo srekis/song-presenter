@@ -1,0 +1,66 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.top {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  border-bottom: 1px solid var(--border);
+}
+.row {
+  display: flex;
+  gap: 0.4rem;
+}
+.row select {
+  flex: 1;
+  min-width: 0;
+}
+.row .primary {
+  flex: 1;
+}
+input[type='search'] {
+  width: 100%;
+}
+.songs {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  flex: 1;
+}
+li {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding-right: 0.5rem;
+}
+li.selected {
+  background: var(--selected);
+}
+.pick {
+  flex: 1;
+  text-align: left;
+  border: 0;
+  background: transparent;
+  padding: 0.7rem 0.75rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.empty {
+  padding: 1rem 0.75rem;
+  color: var(--muted);
+}
+.restore {
+  margin: 0.75rem;
+}
+.subtitle {
+  display: block;
+  font-size: 0.8rem;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

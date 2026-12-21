@@ -1,0 +1,8 @@
+docs/
+CLAUDE.md
+pnpm-lock.yaml
+dist/
+.angular/
+node_modules/
+coverage/
+apps/angular/public/

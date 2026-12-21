@@ -1,0 +1,156 @@
+import { Injectable, computed, inject, signal } from '@angular/core';
+import { DEMO_SONGS } from './demo-songs';
+import { Playlist, StoredSong } from './models';
+import * as pl from './playlist';
+import { SongStorage } from './storage';
+import {
+  DEFAULT_TITLE,
+  describeSong,
+  mergeSongs,
+  NEW_SONG_SOURCE,
+  visibleSongs,
+} from './song-utils';
+
+function newId(): string {
+  return crypto.randomUUID();
+}
+
+function upsert<T extends { id: string }>(list: T[], item: T): T[] {
+  return list.some((x) => x.id === item.id)
+    ? list.map((x) => (x.id === item.id ? item : x))
+    : [...list, item];
+}
+
+/** Single source of truth for songs, playlists and the list selection; persists through SongStorage. */
+@Injectable({ providedIn: 'root' })
+export class Library {
+  private readonly storage = inject(SongStorage);
+  private readonly demos = inject(DEMO_SONGS);
+  private readonly stored = signal<StoredSong[]>([]);
+
+  readonly playlists = signal<Playlist[]>([]);
+  readonly query = signal('');
+  readonly activePlaylistId = signal<string | null>(null);
+  readonly selectedId = signal<string | null>(null);
+  readonly loaded = signal(false);
+
+  readonly songs = computed(() => mergeSongs(this.demos, this.stored()));
+  readonly activePlaylist = computed(() =>
+    this.playlists().find((p) => p.id === this.activePlaylistId()),
+  );
+  readonly visible = computed(() =>
+    visibleSongs(this.songs(), this.activePlaylist(), this.query()),
+  );
+  readonly selected = computed(() => this.songs().find((s) => s.id === this.selectedId()));
+  readonly hasHiddenDemos = computed(() => this.stored().some((s) => this.isDemo(s.id)));
+
+  async load(): Promise<void> {
+    const [songs, playlists] = await Promise.all([
+      this.storage.getAll<StoredSong>('songs'),
+      this.storage.getAll<Playlist>('playlists'),
+    ]);
+    this.stored.set(songs);
+    this.playlists.set(playlists.sort((a, b) => a.name.localeCompare(b.name, 'cs')));
+    this.loaded.set(true);
+  }
+
+  select(id: string | null): void {
+    this.selectedId.set(id);
+  }
+
+  /** Adds a user song; its title comes from the source's `{title:}`, else `fallbackTitle`. */
+  async addSong(source = NEW_SONG_SOURCE, fallbackTitle = ''): Promise<string> {
+    const id = newId();
+    await this.putSong({ id, title: describeSong(source, fallbackTitle).title, source });
+    return id;
+  }
+
+  /** Saves edited source; for a demo song this stores an override. */
+  async saveSong(id: string, source: string): Promise<void> {
+    const previous = this.songs().find((s) => s.id === id)?.title ?? DEFAULT_TITLE;
+    await this.putSong({ id, title: describeSong(source, previous).title, source });
+  }
+
+  /** Deletes a user song; a demo song is hidden instead. */
+  async deleteSong(id: string): Promise<void> {
+    if (this.isDemo(id)) {
+      await this.putSong({ id, title: '', source: '', hidden: true });
+    } else {
+      this.stored.update((list) => list.filter((s) => s.id !== id));
+      await this.storage.remove('songs', id);
+    }
+    for (const playlist of this.playlists()) {
+      if (playlist.songIds.includes(id)) await this.putPlaylist(pl.removeSong(playlist, id));
+    }
+    if (this.selectedId() === id) this.selectedId.set(null);
+  }
+
+  /** Drops all demo overrides and tombstones so the original demo songs return. */
+  async restoreDemos(): Promise<void> {
+    const ids = this.stored()
+      .filter((s) => this.isDemo(s.id))
+      .map((s) => s.id);
+    this.stored.update((list) => list.filter((s) => !ids.includes(s.id)));
+    await Promise.all(ids.map((id) => this.storage.remove('songs', id)));
+  }
+
+  async importFiles(files: File[]): Promise<void> {
+    let last: string | undefined;
+    for (const file of files) {
+      if (!file.name.toLowerCase().endsWith('.spt')) continue;
+      last = await this.addSong(await file.text(), file.name.replace(/\.spt$/i, ''));
+    }
+    if (last) this.selectedId.set(last);
+  }
+
+  async createPlaylist(name: string): Promise<void> {
+    const trimmed = name.trim();
+    if (!trimmed) return;
+    const playlist: Playlist = { id: newId(), name: trimmed, songIds: [] };
+    await this.putPlaylist(playlist);
+    this.activePlaylistId.set(playlist.id);
+  }
+
+  async renamePlaylist(id: string, name: string): Promise<void> {
+    await this.updatePlaylist(id, (p) => pl.renamePlaylist(p, name));
+  }
+
+  async deletePlaylist(id: string): Promise<void> {
+    this.playlists.update((list) => list.filter((p) => p.id !== id));
+    await this.storage.remove('playlists', id);
+    if (this.activePlaylistId() === id) this.activePlaylistId.set(null);
+  }
+
+  async addToPlaylist(playlistId: string, songId: string): Promise<void> {
+    await this.updatePlaylist(playlistId, (p) => pl.addSong(p, songId));
+  }
+
+  async removeFromPlaylist(playlistId: string, songId: string): Promise<void> {
+    await this.updatePlaylist(playlistId, (p) => pl.removeSong(p, songId));
+  }
+
+  async moveInPlaylist(playlistId: string, songId: string, direction: -1 | 1): Promise<void> {
+    await this.updatePlaylist(playlistId, (p) => pl.moveSong(p, songId, direction));
+  }
+
+  private isDemo(id: string): boolean {
+    return this.demos.some((d) => d.id === id);
+  }
+
+  private async putSong(song: StoredSong): Promise<void> {
+    this.stored.update((list) => upsert(list, song));
+    await this.storage.put('songs', song);
+  }
+
+  private async updatePlaylist(id: string, change: (p: Playlist) => Playlist): Promise<void> {
+    const current = this.playlists().find((p) => p.id === id);
+    if (!current) return;
+    const next = change(current);
+    if (next !== current) await this.putPlaylist(next);
+  }
+
+  private async putPlaylist(playlist: Playlist): Promise<void> {
+    this.playlists.update((list) => upsert(list, playlist));
+    await this.storage.put('playlists', playlist);
+  }
+}

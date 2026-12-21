@@ -1,0 +1,16 @@
+<header class="toolbar">
+  <button type="button" class="primary" (click)="save.emit(source())">Uložit</button>
+  <button type="button" (click)="discard.emit()">Zrušit</button>
+  @if (dirty()) {
+  <span class="hint">Neuložené změny</span>
+  }
+</header>
+<div class="panes">
+  <textarea
+    aria-label="Zdroj písně (.spt)"
+    spellcheck="false"
+    [value]="source()"
+    (input)="source.set(value($event))"
+  ></textarea>
+  <app-song-lines class="preview" aria-label="Náhled" [song]="preview()" />
+</div>

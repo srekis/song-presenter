@@ -1,0 +1,83 @@
+<div class="top">
+  <input
+    type="search"
+    placeholder="Hledat podle názvu…"
+    aria-label="Hledat píseň"
+    [value]="library.query()"
+    (input)="library.query.set($any($event.target).value)"
+  />
+  <div class="row">
+    <button type="button" class="primary" (click)="newSong.emit()">Nová píseň</button>
+    <label class="button">
+      Import
+      <input type="file" accept=".spt" multiple hidden (change)="onFiles($event)" />
+    </label>
+  </div>
+  <div class="row">
+    <select
+      aria-label="Playlist"
+      [value]="library.activePlaylistId() ?? ''"
+      (change)="selectPlaylist($event)"
+    >
+      <option value="">Všechny písně</option>
+      @for (playlist of library.playlists(); track playlist.id) {
+      <option [value]="playlist.id" [selected]="playlist.id === library.activePlaylistId()">
+        {{ playlist.name }}
+      </option>
+      }
+    </select>
+    <button
+      type="button"
+      (click)="createPlaylist()"
+      title="Nový playlist"
+      aria-label="Nový playlist"
+    >
+      ＋
+    </button>
+    @if (library.activePlaylist()) {
+    <button
+      type="button"
+      (click)="renamePlaylist()"
+      title="Přejmenovat playlist"
+      aria-label="Přejmenovat playlist"
+    >
+      ✎
+    </button>
+    <button
+      type="button"
+      class="danger"
+      (click)="deletePlaylist()"
+      title="Smazat playlist"
+      aria-label="Smazat playlist"
+    >
+      🗑
+    </button>
+    }
+  </div>
+</div>
+<ul class="songs">
+  @for (song of library.visible(); track song.id; let first = $first; let last = $last) {
+  <li [class.selected]="song.id === library.selectedId()">
+    <button type="button" class="pick" (click)="pick(song.id)">
+      {{ song.title }} @if (song.subtitle) {
+      <small class="subtitle">{{ song.subtitle }}</small>
+      }
+    </button>
+    @if (canReorder()) {
+    <button type="button" [disabled]="first" aria-label="Posunout výš" (click)="move(song.id, -1)">
+      ↑
+    </button>
+    <button type="button" [disabled]="last" aria-label="Posunout níž" (click)="move(song.id, 1)">
+      ↓
+    </button>
+    }
+  </li>
+  } @empty {
+  <li class="empty">Žádné písně</li>
+  }
+</ul>
+@if (library.hasHiddenDemos()) {
+<button type="button" class="restore" (click)="library.restoreDemos()">
+  Obnovit ukázkové písně
+</button>
+}
