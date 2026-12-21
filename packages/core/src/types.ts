@@ -1,7 +1,7 @@
 /** A piece of text, optionally preceded by a chord played at its start. */
 export interface Segment {
-  chord?: string;
-  text: string;
+    chord?: string;
+    text: string;
 }
 
 /**
@@ -11,12 +11,12 @@ export interface Segment {
  * - `directive`: any other `{name: value}` directive, kept for round-trip.
  */
 export type SongLine =
-  | { kind: 'lyrics'; segments: Segment[] }
-  | { kind: 'comment'; text: string }
-  | { kind: 'directive'; name: string; value: string };
+    | {kind: 'lyrics'; segments: Array<Segment>}
+    | {kind: 'comment'; text: string}
+    | {kind: 'directive'; name: string; value: string};
 
 export interface Song {
-  title: string;
-  subtitle?: string;
-  lines: SongLine[];
+    title: string;
+    subtitle?: string;
+    lines: Array<SongLine>;
 }

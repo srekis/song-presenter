@@ -1,31 +1,28 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import {ChangeDetectionStrategy, Component, computed, input} from '@angular/core';
 
 /** 24×24 stroke paths (Lucide-style, ISC licence), joined by `|` when an icon has several shapes. */
-const PATHS = {
-  fit: 'M8 3H5a2 2 0 0 0-2 2v3|M21 8V5a2 2 0 0 0-2-2h-3|M3 16v3a2 2 0 0 0 2 2h3|M16 21h3a2 2 0 0 0 2-2v-3',
-  uppercase: 'M4 20 10 4l6 16|M5.9 15h8.2|M18 12h3|M19.5 12v8',
-  reset: 'M3 12a9 9 0 1 0 3-6.7L3 8|M3 3v5h5',
-  fullscreen: 'M15 3h6v6|M9 21H3v-6|M21 3l-7 7|M3 21l7-7',
-  awake:
-    'M12 2v2|M12 20v2|M4.9 4.9l1.4 1.4|M17.7 17.7l1.4 1.4|M2 12h2|M20 12h2|M4.9 19.1l1.4-1.4|M17.7 6.3l1.4-1.4|M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10z',
-  history: 'M3 12a9 9 0 1 0 3-6.7L3 8|M3 3v5h5|M12 7v5l4 2',
-  edit: 'M12 20h9|M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z',
-  export: 'M12 3v12|M7 10l5 5 5-5|M4 21h16',
-  print:
-    'M6 9V2h12v7|M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2|M6 14h12v8H6z',
-  trash:
-    'M3 6h18|M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6|M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2|M10 11v6|M14 11v6',
-  hide: 'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z|M3 3l18 18',
-  remove: 'M5 12h14',
+const Paths = {
+    fit: 'M8 3H5a2 2 0 0 0-2 2v3|M21 8V5a2 2 0 0 0-2-2h-3|M3 16v3a2 2 0 0 0 2 2h3|M16 21h3a2 2 0 0 0 2-2v-3',
+    uppercase: 'M4 20 10 4l6 16|M5.9 15h8.2|M18 12h3|M19.5 12v8',
+    reset: 'M3 12a9 9 0 1 0 3-6.7L3 8|M3 3v5h5',
+    fullscreen: 'M15 3h6v6|M9 21H3v-6|M21 3l-7 7|M3 21l7-7',
+    awake: 'M12 2v2|M12 20v2|M4.9 4.9l1.4 1.4|M17.7 17.7l1.4 1.4|M2 12h2|M20 12h2|M4.9 19.1l1.4-1.4|M17.7 6.3l1.4-1.4|M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10z',
+    history: 'M3 12a9 9 0 1 0 3-6.7L3 8|M3 3v5h5|M12 7v5l4 2',
+    edit: 'M12 20h9|M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z',
+    export: 'M12 3v12|M7 10l5 5 5-5|M4 21h16',
+    print: 'M6 9V2h12v7|M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2|M6 14h12v8H6z',
+    trash: 'M3 6h18|M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6|M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2|M10 11v6|M14 11v6',
+    hide: 'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z|M3 3l18 18',
+    remove: 'M5 12h14',
 } as const;
 
-export type IconName = keyof typeof PATHS;
+export type IconName = keyof typeof Paths;
 
 /** Decorative inline icon; the surrounding button carries the accessible name. */
 @Component({
-  selector: 'app-icon',
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `<svg
+    selector: 'app-icon',
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    template: `<svg
     viewBox="0 0 24 24"
     width="18"
     height="18"
@@ -40,9 +37,9 @@ export type IconName = keyof typeof PATHS;
       <path [attr.d]="d" />
     }
   </svg>`,
-  styles: ':host { display: inline-flex; vertical-align: middle; }',
+    styles: ':host { display: inline-flex; vertical-align: middle; }',
 })
 export class Icon {
-  readonly name = input.required<IconName>();
-  protected readonly paths = computed(() => PATHS[this.name()].split('|'));
+    public readonly name = input.required<IconName>();
+    protected readonly paths = computed(() => Paths[this.name()].split('|'));
 }

@@ -1,17 +1,17 @@
 packages:
-  - packages/*
-  - apps/*
+    - packages/*
+    - apps/*
 # Dependency lifecycle scripts stay disabled (esbuild/lmdb etc. ship prebuilt binaries via optional deps).
 allowBuilds:
-  '@firebase/util': false
-  '@parcel/watcher': false
-  core-js: false
-  esbuild: false
-  lmdb: false
-  msgpackr-extract: false
-  protobufjs: false
-  re2: false
+    "@firebase/util": false
+    "@parcel/watcher": false
+    core-js: false
+    esbuild: false
+    lmdb: false
+    msgpackr-extract: false
+    protobufjs: false
+    re2: false
 # Pin packages that were published within pnpm's minimumReleaseAge window (CI rejects fresh releases).
 overrides:
-  stream-chain: 4.4.2
-  tar@^8: 8.1.9
+    stream-chain: 4.4.2
+    tar@^8: 8.1.9

@@ -255,8 +255,9 @@ service cloud.firestore {
         allow read: if isMember(libraryId);
 
         allow create, update: if isMember(libraryId) && isValidSession(request.resource.data) && (
-          // leader starts/updates own active session
-          (request.resource.data.active == true && request.resource.data.leaderUid == request.auth.uid) ||
+          // starts a session (none active yet) or the current leader updates own; nobody can hijack an active one
+          (request.resource.data.active == true && request.resource.data.leaderUid == request.auth.uid &&
+            (resource == null || resource.data.active == false || resource.data.leaderUid == request.auth.uid)) ||
           // leader stops it
           (request.resource.data.active == false && resource != null && resource.data.leaderUid == request.auth.uid) ||
           // owner can stop an abandoned active session

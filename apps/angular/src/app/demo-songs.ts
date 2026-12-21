@@ -1,15 +1,14 @@
-import { InjectionToken } from '@angular/core';
+import {InjectionToken} from '@angular/core';
 import skakalPes from '../../../../samples/skakal-pes.spt';
-import { SongEntry } from './models';
-import { toEntry } from './song-utils';
+import type {SongEntry} from './models';
+import {toEntry} from './song-utils';
 
 /** The shared samples/*.spt files, inlined at build time (loader "text" in angular.json). */
-const SAMPLES: Record<string, string> = {
-  'skakal-pes': skakalPes,
+const Samples: Record<string, string> = {
+    'skakal-pes': skakalPes,
 };
 
-export const DEMO_SONGS = new InjectionToken<SongEntry[]>('DEMO_SONGS', {
-  providedIn: 'root',
-  factory: () =>
-    Object.entries(SAMPLES).map(([slug, source]) => toEntry(`demo:${slug}`, source, true)),
+export const DemoSongs = new InjectionToken<Array<SongEntry>>('DemoSongs', {
+    providedIn: 'root',
+    factory: () => Object.entries(Samples).map(([slug, source]) => toEntry(`demo:${slug}`, source, true)),
 });

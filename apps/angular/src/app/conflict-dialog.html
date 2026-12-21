@@ -16,7 +16,8 @@
     </div>
     @if (comparing()) {
     <p class="muted">Červeně jejich verze, zeleně moje.</p>
-    <div class="diff" aria-label="Rozdíly">
+    <!-- biome-ignore lint/a11y/useSemanticElements: a labelled region of the diff, not a form group -->
+    <div class="diff" role="group" aria-label="Rozdíly">
       @for (line of diff(); track $index) {
       <div [class]="line.type">{{ prefix(line.type) + line.text }}</div>
       }

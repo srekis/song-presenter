@@ -30,7 +30,8 @@
       }
     </ul>
     @if (selected(); as rev) {
-    <pre class="diff" aria-label="Náhled verze">{{ rev.source }}</pre>
+    <!-- biome-ignore lint/a11y/useSemanticElements: a labelled preview of the revision -->
+    <pre class="diff" role="region" aria-label="Náhled verze">{{ rev.source }}</pre>
     <div class="actions">
       <button type="button" class="primary" (click)="restore.emit(rev.source)">Obnovit</button>
     </div>

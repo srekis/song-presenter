@@ -18,7 +18,8 @@
       />
       <app-icon name="uppercase" />
     </label>
-    <span class="group" aria-label="Velikost písma">
+    <!-- biome-ignore lint/a11y/useSemanticElements: icon button group, not a form fieldset -->
+    <span class="group" role="group" aria-label="Velikost písma">
       <button type="button" (click)="zoom(-2)" [disabled]="fitting()" aria-label="Zmenšit písmo">
         A−
       </button>
@@ -29,7 +30,8 @@
         A+
       </button>
     </span>
-    <span class="group" aria-label="Transpozice">
+    <!-- biome-ignore lint/a11y/useSemanticElements: icon button group, not a form fieldset -->
+    <span class="group" role="group" aria-label="Transpozice">
       <button type="button" (click)="transpose(-1)" aria-label="Transponovat dolů">♭</button>
       <output class="semitones">{{ transposeLabel() }}</output>
       <button type="button" (click)="transpose(1)" aria-label="Transponovat nahoru">♯</button>

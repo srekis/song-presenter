@@ -58,6 +58,7 @@
     <p class="muted">Soubory písní nejsou vybrané - párování podle názvu</p>
     }
     <div class="toolbar">
+      <!-- biome-ignore lint/a11y/useSemanticElements: a styled chip row; a fieldset would change the layout -->
       <div class="chips" role="group" aria-label="Filtr">
         @for (f of filters(); track f.id) {
         <button

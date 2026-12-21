@@ -1,168 +1,167 @@
 :root {
-  color-scheme: light dark;
-  --bg: #ffffff;
-  --panel: #f3f4f8;
-  --fg: #1b1d27;
-  --muted: #6a6f85;
-  --border: #d6d9e4;
-  --selected: #dfe6fb;
-  --accent: #1e3a8a;
-  --chord-color: #b4231a;
-  font-family: system-ui, sans-serif;
+    color-scheme: light dark;
+    --bg: #ffffff;
+    --panel: #f3f4f8;
+    --fg: #1b1d27;
+    --muted: #6a6f85;
+    --border: #d6d9e4;
+    --selected: #dfe6fb;
+    --accent: #1e3a8a;
+    --chord-color: #b4231a;
+    font-family: system-ui, sans-serif;
 }
 @media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #14161d;
-    --panel: #1b1e28;
-    --fg: #e6e8f0;
-    --muted: #9aa0b8;
-    --border: #2e3242;
-    --selected: #283159;
-    --accent: #5b7be0;
-    --chord-color: #ff8a7a;
-  }
+    :root {
+        --bg: #14161d;
+        --panel: #1b1e28;
+        --fg: #e6e8f0;
+        --muted: #9aa0b8;
+        --border: #2e3242;
+        --selected: #283159;
+        --accent: #5b7be0;
+        --chord-color: #ff8a7a;
+    }
 }
 * {
-  box-sizing: border-box;
+    box-sizing: border-box;
 }
 body {
-  margin: 0;
-  background: var(--bg);
-  color: var(--fg);
+    margin: 0;
+    background: var(--bg);
+    color: var(--fg);
 }
 button,
 .button,
 select,
-input[type='text'],
-input[type='search'] {
-  font: inherit;
-  color: inherit;
-  background: var(--bg);
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  padding: 0.4rem 0.7rem;
+input[type="text"],
+input[type="search"] {
+    font: inherit;
+    color: inherit;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 0.4rem 0.7rem;
 }
 button,
 .button {
-  cursor: pointer;
+    cursor: pointer;
 }
 button:hover:not(:disabled),
 .button:hover {
-  background: var(--selected);
+    background: var(--selected);
 }
 button:disabled {
-  opacity: 0.45;
-  cursor: default;
+    opacity: 0.45;
+    cursor: default;
 }
-button[aria-pressed='true'] {
-  background: var(--selected);
-  border-color: var(--accent);
+button[aria-pressed="true"] {
+    background: var(--selected);
+    border-color: var(--accent);
 }
 .primary {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: #fff;
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
 }
 .primary:hover:not(:disabled) {
-  background: var(--accent);
-  filter: brightness(1.15);
+    background: var(--accent);
+    filter: brightness(1.15);
 }
 .danger {
-  color: var(--chord-color);
+    color: var(--chord-color);
 }
 :focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
 }
 .modal-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 10;
-  display: grid;
-  place-items: center;
-  padding: 1rem;
-  background: rgb(0 0 0 / 0.5);
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    display: grid;
+    place-items: center;
+    padding: 1rem;
+    background: rgb(0 0 0 / 0.5);
 }
 .modal {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  width: min(40rem, 100%);
-  max-height: 90dvh;
-  overflow: auto;
-  padding: 1rem 1.25rem;
-  background: var(--bg);
-  color: var(--fg);
-  border: 1px solid var(--border);
-  border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    width: min(40rem, 100%);
+    max-height: 90dvh;
+    overflow: auto;
+    padding: 1rem 1.25rem;
+    background: var(--bg);
+    color: var(--fg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
 }
 .modal h2,
 .modal h3 {
-  margin: 0;
+    margin: 0;
 }
 .modal h3 {
-  font-size: 1rem;
-  margin-top: 0.5rem;
+    font-size: 1rem;
+    margin-top: 0.5rem;
 }
 .modal .actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
 }
 .modal ul {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
 }
 .modal li {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0;
 }
 .modal li .grow {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
-.modal input[type='text'] {
-  flex: 1;
-  min-width: 0;
+.modal input[type="text"] {
+    flex: 1;
+    min-width: 0;
 }
-.modal .muted,
 .muted {
-  color: var(--muted);
-  font-size: 0.85rem;
+    color: var(--muted);
+    font-size: 0.85rem;
 }
 .error {
-  color: var(--chord-color);
-  font-size: 0.9rem;
+    color: var(--chord-color);
+    font-size: 0.9rem;
 }
 .diff {
-  max-height: 40dvh;
-  overflow: auto;
-  margin: 0;
-  padding: 0.5rem;
-  font-size: 0.8rem;
-  background: var(--panel);
-  border: 1px solid var(--border);
-  border-radius: 6px;
+    max-height: 40dvh;
+    overflow: auto;
+    margin: 0;
+    padding: 0.5rem;
+    font-size: 0.8rem;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 6px;
 }
 .diff div {
-  white-space: pre-wrap;
-  min-height: 1em;
+    white-space: pre-wrap;
+    min-height: 1em;
 }
 .diff .add {
-  background: color-mix(in srgb, #2ea043 25%, transparent);
+    background: color-mix(in srgb, #2ea043 25%, transparent);
 }
 .diff .del {
-  background: color-mix(in srgb, #d1242f 25%, transparent);
+    background: color-mix(in srgb, #d1242f 25%, transparent);
 }
 .sync {
-  font-size: 0.8rem;
-  color: var(--muted);
+    font-size: 0.8rem;
+    color: var(--muted);
 }

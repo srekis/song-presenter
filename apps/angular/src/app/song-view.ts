@@ -1,364 +1,385 @@
 import {
-  afterNextRender,
-  afterRenderEffect,
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  DestroyRef,
-  ElementRef,
-  inject,
-  input,
-  linkedSignal,
-  output,
-  signal,
-  viewChild,
+    afterNextRender,
+    afterRenderEffect,
+    ChangeDetectionStrategy,
+    Component,
+    computed,
+    DestroyRef,
+    ElementRef,
+    inject,
+    input,
+    linkedSignal,
+    output,
+    signal,
+    viewChild,
 } from '@angular/core';
-import { parseSpt, transposeSong, type FitResult } from '@song-presenter/core';
+import {type FitResult, fitToPage, parseSpt, transposeSong} from '@song-presenter/core';
 import {
-  FIT_ENVIRONMENT,
-  FitPreference,
-  observeResize,
-  runFit,
-  MIN_COLUMN_WIDTH,
-  MIN_FONT_SIZE,
-  MAX_FONT_SIZE,
-  MAX_COLUMNS,
+    FitEnvironmentToken,
+    FitPreference,
+    MaxColumns,
+    MaxFontSize,
+    MinColumnWidth,
+    MinFontSize,
+    observeResize,
+    runFit,
 } from './fit-layout';
-import { fitToPage } from '@song-presenter/core';
-import { Icon } from './icon';
-import { HistoryDialog } from './history-dialog';
-import { Library } from './library';
-import { SYNC_LABELS } from './shared/conflict';
-import { SongEntry } from './models';
-import { Screen } from './screen';
-import { isEditableTarget, keyDirection, neighbourId } from './song-navigation';
-import { classifySwipe } from './swipe';
-import { SongLines } from './song-lines';
-import { UppercasePreference } from './uppercase-preference';
-import { exportFileName } from './song-utils';
+import {HistoryDialog} from './history-dialog';
+import {Icon} from './icon';
+import {Library} from './library';
+import type {SongEntry} from './models';
+import {Screen} from './screen';
+import {SyncLabels} from './shared/conflict';
+import {SongLines} from './song-lines';
+import {isEditableTarget, keyDirection, neighbourId} from './song-navigation';
+import {exportFileName} from './song-utils';
+import {classifySwipe} from './swipe';
+import {UppercasePreference} from './uppercase-preference';
 
-const MIN_FONT = 12;
-const MAX_FONT = 40;
+const MinFont = 12;
+const MaxFont = 40;
 /** Printable area (A4 minus 10mm margins on each side) used for print-only fitting. */
-const PRINT_WIDTH_MM = 190;
+const PrintWidthMm = 190;
 /** A4 height minus margins and room for the song heading. */
-const PRINT_HEIGHT_MM = 255;
-const MM_TO_PX = 96 / 25.4;
+const PrintHeightMm = 255;
+const MmToPx = 96 / 25.4;
 
 /** Presentation mode: transposable, zoomable lyrics with chords plus the song's toolbar. */
 @Component({
-  selector: 'app-song-view',
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [SongLines, HistoryDialog, Icon],
-  templateUrl: './song-view.html',
-  styleUrl: './song-view.css',
-  host: { '(document:keydown)': 'onKeydown($event)' },
+    selector: 'app-song-view',
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    imports: [SongLines, HistoryDialog, Icon],
+    templateUrl: './song-view.html',
+    styleUrl: './song-view.css',
+    host: {'(document:keydown)': 'onKeydown($event)'},
 })
 export class SongView {
-  protected readonly library = inject(Library);
-  protected readonly screen = inject(Screen);
+    protected readonly library = inject(Library);
+    protected readonly screen = inject(Screen);
 
-  readonly song = input.required<SongEntry>();
-  readonly edit = output<void>();
-  readonly exportSong = output<void>();
+    public readonly song = input.required<SongEntry>();
+    public readonly edit = output<void>();
+    public readonly exportSong = output<void>();
 
-  protected readonly fitPreference = inject(FitPreference);
-  protected readonly uppercasePreference = inject(UppercasePreference);
-  protected readonly uppercase = this.uppercasePreference.enabled;
-  private readonly destroyRef = inject(DestroyRef);
-  private readonly fitEnvironment = inject(FIT_ENVIRONMENT);
-  private readonly stage = viewChild.required<ElementRef<HTMLElement>>('stage');
-  private readonly content = viewChild.required<unknown, ElementRef<HTMLElement>>('lyrics', {
-    read: ElementRef,
-  });
-
-  protected readonly fontSize = signal(22);
-  /** Last computed fit; committed after the real element was already styled with it. */
-  protected readonly fit = signal<FitResult>(
-    { fontSize: 22, columns: 1, fits: true },
-    { equal: (a, b) => a.fontSize === b.fontSize && a.columns === b.columns && a.fits === b.fits },
-  );
-  /** Bumped by the resize observer to trigger a refit. */
-  private readonly resized = signal(0);
-
-  protected readonly fitting = this.fitPreference.enabled;
-  protected readonly effectiveFontSize = computed(() =>
-    this.fitting() ? this.fit().fontSize : this.fontSize(),
-  );
-  protected readonly effectiveColumns = computed(() => (this.fitting() ? this.fit().columns : 1));
-  /** Without a fit (switch off, or even the smallest font is too big) the song scrolls. */
-  protected readonly scrollable = computed(() => !this.fitting() || !this.fit().fits);
-
-  /** Transposition resets whenever another song is shown. */
-  protected readonly semitones = linkedSignal<{ id: string; t: number }, number>({
-    source: () => ({ id: this.song().id, t: this.followedTranspose() }),
-    computation: (s) => s.t,
-  });
-
-  /** Transpose requested by the followed leader for the current song. */
-  private readonly followedTranspose = computed(() => {
-    const session = this.library.session();
-    const live = session?.activeLeader();
-    if (!session || !live || !session.following() || session.isLeader()) return 0;
-    return live.songId === this.song().id ? live.transpose : 0;
-  });
-
-  constructor() {
-    afterNextRender(() => {
-      const stop = observeResize(this.stage().nativeElement, () =>
-        this.resized.update((n) => n + 1),
-      );
-      this.destroyRef.onDestroy(stop);
-    });
-    // Runs after each render that followed a change of any signal read here, before the browser paints.
-    afterRenderEffect(() => {
-      if (!this.fitting()) return;
-      this.rendered(); // song or transposition changed: text and chords differ
-      this.uppercase(); // capitals are wider
-      this.screen.fullscreen();
-      this.resized();
-      this.fit.set(
-        runFit(this.stage().nativeElement, this.content().nativeElement, this.fitEnvironment),
-      );
+    protected readonly fitPreference = inject(FitPreference);
+    protected readonly uppercasePreference = inject(UppercasePreference);
+    protected readonly uppercase = this.uppercasePreference.enabled;
+    private readonly destroyRef = inject(DestroyRef);
+    private readonly fitEnvironment = inject(FitEnvironmentToken);
+    private readonly stage = viewChild.required<ElementRef<HTMLElement>>('stage');
+    private readonly content = viewChild.required<unknown, ElementRef<HTMLElement>>('lyrics', {
+        read: ElementRef,
     });
 
-    // When leading a live session, publish the current song + transpose.
-    afterRenderEffect(() => {
-      const session = this.library.session();
-      if (!session?.leading()) return;
-      session.publishLive(this.song().id, this.library.activePlaylistId(), this.semitones());
-    });
-  }
-
-  protected readonly rendered = computed(() =>
-    transposeSong(parseSpt(this.song().source, this.song().title), this.semitones()),
-  );
-
-  protected readonly transposeLabel = computed(() => {
-    const n = this.semitones();
-    return n > 0 ? `+${n}` : `${n}`;
-  });
-
-  protected readonly historyOpen = signal(false);
-  protected readonly syncLabel = computed(() => {
-    const session = this.library.session();
-    return session ? SYNC_LABELS[session.songSync(this.song().id)] : '';
-  });
-
-  protected restoreRevision(source: string): void {
-    this.historyOpen.set(false);
-    void this.library.saveSong(this.song().id, source);
-  }
-
-  protected readonly otherPlaylists = computed(() =>
-    this.library.playlists().filter((p) => !p.songIds.includes(this.song().id)),
-  );
-
-  /** Active touch/pen pointers of the current gesture, and its start. */
-  private readonly touches = new Set<number>();
-  private gesture: { x: number; y: number; time: number; pointers: number } | null = null;
-
-  /** Shows the neighbouring song of the visible sidebar list; returns whether it changed. */
-  private navigate(direction: -1 | 1): boolean {
-    const ids = this.library.visible().map((s) => s.id);
-    const next = neighbourId(ids, this.library.selectedId(), direction);
-    if (next === null) return false;
-    this.library.select(next);
-    return true;
-  }
-
-  protected onKeydown(event: KeyboardEvent): void {
-    const direction = keyDirection(event);
-    if (direction === null || isEditableTarget(event.target)) return;
-    if (this.navigate(direction)) event.preventDefault();
-  }
-
-  protected onPointerDown(event: PointerEvent): void {
-    if (event.pointerType === 'mouse') return;
-    this.touches.add(event.pointerId);
-    if (this.gesture) {
-      this.gesture.pointers = Math.max(this.gesture.pointers, this.touches.size);
-    } else if (!(
-      event.target instanceof Element && event.target.closest('button, input, a, select, textarea')
-    )) {
-      this.gesture = { x: event.clientX, y: event.clientY, time: event.timeStamp, pointers: 1 };
-    }
-  }
-
-  protected onPointerUp(event: PointerEvent): void {
-    if (!this.touches.delete(event.pointerId)) return;
-    const start = this.gesture;
-    if (this.touches.size > 0 || !start) {
-      if (this.touches.size === 0) this.gesture = null;
-      return;
-    }
-    this.gesture = null;
-    const direction = classifySwipe({
-      startX: start.x,
-      startY: start.y,
-      endX: event.clientX,
-      endY: event.clientY,
-      startTime: start.time,
-      endTime: event.timeStamp,
-      pointers: start.pointers,
-    });
-    if (direction !== null) this.navigate(direction);
-  }
-
-  protected onPointerCancel(event: PointerEvent): void {
-    this.touches.delete(event.pointerId);
-    if (this.touches.size === 0) this.gesture = null;
-  }
-
-  protected zoom(delta: number): void {
-    this.fontSize.update((size) => Math.min(MAX_FONT, Math.max(MIN_FONT, size + delta)));
-  }
-
-  protected transpose(delta: number): void {
-    this.semitones.update((n) => n + delta);
-  }
-
-  protected addToPlaylist(event: Event): void {
-    const select = event.target as HTMLSelectElement;
-    if (select.value) void this.library.addToPlaylist(select.value, this.song().id);
-    select.value = '';
-  }
-
-  /** Overridable in tests to avoid loading real PDF libs. */
-  protected pdfLibs(): Promise<{
-    jsPDF: new (options: { orientation: 'portrait'; unit: 'mm'; format: 'a4' }) => {
-      addImage(
-        imageData: string,
-        format: string,
-        x: number,
-        y: number,
-        w: number,
-        h: number,
-        alias?: undefined,
-        compression?: 'FAST',
-      ): void;
-      save(filename: string): void;
-    };
-    html2canvas: (element: HTMLElement, options: object) => Promise<HTMLCanvasElement>;
-  }> {
-    return Promise.all([
-      import('jspdf').then((m) => m.jsPDF),
-      import('html2canvas').then((m) => m.default),
-    ]).then(([jsPDF, html2canvas]) => ({ jsPDF, html2canvas }));
-  }
-
-  protected async exportPdf(): Promise<void> {
-    const { jsPDF, html2canvas } = await this.pdfLibs();
-    const { page, cleanup } = this.buildPrintPage();
-    try {
-      const widthPx = Math.round(PRINT_WIDTH_MM * MM_TO_PX);
-      const heightPx = Math.round(PRINT_HEIGHT_MM * MM_TO_PX);
-      const canvas = await html2canvas(page, {
-        scale: 2,
-        backgroundColor: '#ffffff',
-        width: widthPx,
-        height: heightPx,
-        windowWidth: widthPx,
-        windowHeight: heightPx,
-      });
-      const img = canvas.toDataURL('image/jpeg', 0.95);
-      const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
-      doc.addImage(img, 'JPEG', 10, 10, PRINT_WIDTH_MM, PRINT_HEIGHT_MM, undefined, 'FAST');
-      doc.save(exportFileName(this.song().title).replace(/\.spt$/i, '.pdf'));
-    } finally {
-      cleanup();
-    }
-  }
-
-  /**
-   * Builds an offscreen A4 page (heading + lyrics) fitted to exactly one page.
-   * Caller must call cleanup() to remove it from the DOM.
-   */
-  private buildPrintPage(): { page: HTMLElement; cleanup: () => void } {
-    const widthPx = Math.round(PRINT_WIDTH_MM * MM_TO_PX);
-    const heightPx = Math.round(PRINT_HEIGHT_MM * MM_TO_PX);
-    const page = document.createElement('div');
-    page.style.position = 'fixed';
-    page.style.left = '-10000px';
-    page.style.top = '0';
-    page.style.width = `${widthPx}px`;
-    page.style.height = `${heightPx}px`;
-    page.style.padding = '0';
-    page.style.margin = '0';
-    page.style.overflow = 'hidden';
-    page.style.background = '#ffffff';
-    page.style.color = '#1b1d27';
-    page.style.fontFamily = 'system-ui, sans-serif';
-    page.style.setProperty('--chord-color', '#b4231a');
-    page.style.setProperty('--muted', '#6a6f85');
-    page.style.setProperty('--accent', '#1e3a8a');
-
-    const heading = document.createElement('div');
-    heading.style.borderBottom = '1px solid #000';
-    heading.style.padding = '0 0 10px';
-    heading.style.margin = '0 0 10px';
-    const title = document.createElement('h2');
-    title.textContent = this.song().title;
-    title.style.margin = '0';
-    title.style.fontSize = '18px';
-    title.style.lineHeight = '1.2';
-    title.style.color = '#1e3a8a';
-    heading.appendChild(title);
-    const subtitle = this.song().subtitle;
-    if (subtitle) {
-      const sub = document.createElement('p');
-      sub.textContent = subtitle;
-      sub.style.margin = '2px 0 0';
-      sub.style.fontSize = '13px';
-      sub.style.color = '#555';
-      heading.appendChild(sub);
-    }
-    page.appendChild(heading);
-
-    const lyrics = this.content().nativeElement.cloneNode(true) as HTMLElement;
-    lyrics.style.columnGap = '2rem';
-    lyrics.style.padding = '0';
-    lyrics.style.margin = '0';
-    lyrics.style.height = 'auto';
-    lyrics.style.maxHeight = 'none';
-    lyrics.style.overflow = 'visible';
-    // Canvas/PDF render ignores CSS variables from the live app stylesheet context in some cases,
-    // so inline the key colors for the cloned content.
-    lyrics.querySelectorAll<HTMLElement>('.chord').forEach((el) => (el.style.color = '#b4231a'));
-    lyrics.querySelectorAll<HTMLElement>('.section').forEach((el) => (el.style.color = '#6a6f85'));
-    page.appendChild(lyrics);
-
-    document.body.appendChild(page);
-
-    // Fit lyrics so the whole page (heading + lyrics) stays within one A4 page.
-    const maxColumns = Math.min(MAX_COLUMNS, Math.max(1, Math.floor(widthPx / MIN_COLUMN_WIDTH)));
-    const result = fitToPage(
-      (fontSize, columns) => {
-        lyrics.style.fontSize = `${fontSize}px`;
-        lyrics.style.columnCount = String(columns);
-        return page.scrollHeight <= heightPx + 2 && page.scrollWidth <= widthPx + 2;
-      },
-      {
-        minFontSize: MIN_FONT_SIZE,
-        maxFontSize: MAX_FONT_SIZE,
-        maxColumns,
-        step: 0.5,
-      },
+    protected readonly fontSize = signal(22);
+    /** Last computed fit; committed after the real element was already styled with it. */
+    protected readonly fit = signal<FitResult>(
+        {fontSize: 22, columns: 1, fits: true},
+        {equal: (a, b) => a.fontSize === b.fontSize && a.columns === b.columns && a.fits === b.fits},
     );
-    // Re-apply the winning size (fitToPage leaves the last tried value behind).
-    lyrics.style.fontSize = `${result.fontSize}px`;
-    lyrics.style.columnCount = String(result.columns);
-    lyrics.style.overflow = 'hidden';
+    /** Bumped by the resize observer to trigger a refit. */
+    private readonly resized = signal(0);
 
-    return { page, cleanup: () => page.remove() };
-  }
+    protected readonly fitting = this.fitPreference.enabled;
+    protected readonly effectiveFontSize = computed(() => (this.fitting() ? this.fit().fontSize : this.fontSize()));
+    protected readonly effectiveColumns = computed(() => (this.fitting() ? this.fit().columns : 1));
+    /** Without a fit (switch off, or even the smallest font is too big) the song scrolls. */
+    protected readonly scrollable = computed(() => !(this.fitting() && this.fit().fits));
 
-  protected remove(): void {
-    const label = this.song().demo
-      ? 'Skrýt ukázkovou píseň'
-      : this.library.session()
-        ? 'Smazat píseň (půjde obnovit z koše)'
-        : 'Smazat píseň';
-    if (confirm(`${label} „${this.song().title}“?`)) void this.library.deleteSong(this.song().id);
-  }
+    /** Transposition resets whenever another song is shown. */
+    protected readonly semitones = linkedSignal<{id: string; t: number}, number>({
+        source: () => ({id: this.song().id, t: this.followedTranspose()}),
+        computation: (s) => s.t,
+    });
+
+    /** Transpose requested by the followed leader for the current song. */
+    private readonly followedTranspose = computed(() => {
+        const session = this.library.session();
+        const live = session?.activeLeader();
+        if (!(session && live && session.following()) || session.isLeader()) {
+            return 0;
+        }
+        return live.songId === this.song().id ? live.transpose : 0;
+    });
+
+    public constructor() {
+        afterNextRender(() => {
+            const stop = observeResize(this.stage().nativeElement, () => this.resized.update((n) => n + 1));
+            this.destroyRef.onDestroy(stop);
+        });
+        // Runs after each render that followed a change of any signal read here, before the browser paints.
+        afterRenderEffect(() => {
+            if (!this.fitting()) {
+                return;
+            }
+            this.rendered(); // song or transposition changed: text and chords differ
+            this.uppercase(); // capitals are wider
+            this.screen.fullscreen();
+            this.resized();
+            this.fit.set(runFit(this.stage().nativeElement, this.content().nativeElement, this.fitEnvironment));
+        });
+
+        // When leading a live session, publish the current song + transpose.
+        afterRenderEffect(() => {
+            const session = this.library.session();
+            if (!session?.leading()) {
+                return;
+            }
+            session.publishLive(this.song().id, this.library.activePlaylistId(), this.semitones());
+        });
+    }
+
+    protected readonly rendered = computed(() => transposeSong(parseSpt(this.song().source, this.song().title), this.semitones()));
+
+    protected readonly transposeLabel = computed(() => {
+        const n = this.semitones();
+        return n > 0 ? `+${n}` : `${n}`;
+    });
+
+    protected readonly historyOpen = signal(false);
+    protected readonly syncLabel = computed(() => {
+        const session = this.library.session();
+        return session ? SyncLabels[session.songSync(this.song().id)] : '';
+    });
+
+    protected restoreRevision(source: string): void {
+        this.historyOpen.set(false);
+        this.library.saveSong(this.song().id, source);
+    }
+
+    protected readonly otherPlaylists = computed(() => this.library.playlists().filter((p) => !p.songIds.includes(this.song().id)));
+
+    /** Active touch/pen pointers of the current gesture, and its start. */
+    private readonly touches = new Set<number>();
+    private gesture: {x: number; y: number; time: number; pointers: number} | null = null;
+
+    /** Shows the neighbouring song of the visible sidebar list; returns whether it changed. */
+    private navigate(direction: -1 | 1): boolean {
+        const ids = this.library.visible().map((s) => s.id);
+        const next = neighbourId(ids, this.library.selectedId(), direction);
+        if (next === null) {
+            return false;
+        }
+        this.library.select(next);
+        return true;
+    }
+
+    protected onKeydown(event: KeyboardEvent): void {
+        const direction = keyDirection(event);
+        if (direction === null || isEditableTarget(event.target)) {
+            return;
+        }
+        if (this.navigate(direction)) {
+            event.preventDefault();
+        }
+    }
+
+    protected onPointerDown(event: PointerEvent): void {
+        if (event.pointerType === 'mouse') {
+            return;
+        }
+        this.touches.add(event.pointerId);
+        if (this.gesture) {
+            this.gesture.pointers = Math.max(this.gesture.pointers, this.touches.size);
+        } else if (!(event.target instanceof Element && event.target.closest('button, input, a, select, textarea'))) {
+            this.gesture = {x: event.clientX, y: event.clientY, time: event.timeStamp, pointers: 1};
+        }
+    }
+
+    protected onPointerUp(event: PointerEvent): void {
+        if (!this.touches.delete(event.pointerId)) {
+            return;
+        }
+        const start = this.gesture;
+        if (this.touches.size > 0 || !start) {
+            if (this.touches.size === 0) {
+                this.gesture = null;
+            }
+            return;
+        }
+        this.gesture = null;
+        const direction = classifySwipe({
+            startX: start.x,
+            startY: start.y,
+            endX: event.clientX,
+            endY: event.clientY,
+            startTime: start.time,
+            endTime: event.timeStamp,
+            pointers: start.pointers,
+        });
+        if (direction !== null) {
+            this.navigate(direction);
+        }
+    }
+
+    protected onPointerCancel(event: PointerEvent): void {
+        this.touches.delete(event.pointerId);
+        if (this.touches.size === 0) {
+            this.gesture = null;
+        }
+    }
+
+    protected zoom(delta: number): void {
+        this.fontSize.update((size) => Math.min(MaxFont, Math.max(MinFont, size + delta)));
+    }
+
+    protected transpose(delta: number): void {
+        this.semitones.update((n) => n + delta);
+    }
+
+    protected addToPlaylist(event: Event): void {
+        const select = event.target as HTMLSelectElement;
+        if (select.value) {
+            this.library.addToPlaylist(select.value, this.song().id);
+        }
+        select.value = '';
+    }
+
+    /** Overridable in tests to avoid loading real PDF libs. */
+    protected pdfLibs(): Promise<{
+        jsPDF: new (options: {
+            orientation: 'portrait';
+            unit: 'mm';
+            format: 'a4';
+        }) => {
+            addImage(
+                imageData: string,
+                format: string,
+                x: number,
+                y: number,
+                w: number,
+                h: number,
+                alias?: undefined,
+                compression?: 'FAST',
+            ): void;
+            save(filename: string): void;
+        };
+        html2canvas: (element: HTMLElement, options: object) => Promise<HTMLCanvasElement>;
+    }> {
+        return Promise.all([import('jspdf').then((m) => m.jsPDF), import('html2canvas').then((m) => m.default)]).then(
+            ([jsPDF, html2canvas]) => ({jsPDF, html2canvas}),
+        );
+    }
+
+    protected async exportPdf(): Promise<void> {
+        const {jsPDF, html2canvas} = await this.pdfLibs();
+        const {page, cleanup} = this.buildPrintPage();
+        try {
+            const widthPx = Math.round(PrintWidthMm * MmToPx);
+            const heightPx = Math.round(PrintHeightMm * MmToPx);
+            const canvas = await html2canvas(page, {
+                scale: 2,
+                backgroundColor: '#ffffff',
+                width: widthPx,
+                height: heightPx,
+                windowWidth: widthPx,
+                windowHeight: heightPx,
+            });
+            const img = canvas.toDataURL('image/jpeg', 0.95);
+            const doc = new jsPDF({orientation: 'portrait', unit: 'mm', format: 'a4'});
+            doc.addImage(img, 'JPEG', 10, 10, PrintWidthMm, PrintHeightMm, undefined, 'FAST');
+            doc.save(exportFileName(this.song().title).replace(/\.spt$/i, '.pdf'));
+        } finally {
+            cleanup();
+        }
+    }
+
+    /**
+     * Builds an offscreen A4 page (heading + lyrics) fitted to exactly one page.
+     * Caller must call cleanup() to remove it from the DOM.
+     */
+    private buildPrintPage(): {page: HTMLElement; cleanup: () => void} {
+        const widthPx = Math.round(PrintWidthMm * MmToPx);
+        const heightPx = Math.round(PrintHeightMm * MmToPx);
+        const page = document.createElement('div');
+        page.style.position = 'fixed';
+        page.style.left = '-10000px';
+        page.style.top = '0';
+        page.style.width = `${widthPx}px`;
+        page.style.height = `${heightPx}px`;
+        page.style.padding = '0';
+        page.style.margin = '0';
+        page.style.overflow = 'hidden';
+        page.style.background = '#ffffff';
+        page.style.color = '#1b1d27';
+        page.style.fontFamily = 'system-ui, sans-serif';
+        page.style.setProperty('--chord-color', '#b4231a');
+        page.style.setProperty('--muted', '#6a6f85');
+        page.style.setProperty('--accent', '#1e3a8a');
+
+        const heading = document.createElement('div');
+        heading.style.borderBottom = '1px solid #000';
+        heading.style.padding = '0 0 10px';
+        heading.style.margin = '0 0 10px';
+        const title = document.createElement('h2');
+        title.textContent = this.song().title;
+        title.style.margin = '0';
+        title.style.fontSize = '18px';
+        title.style.lineHeight = '1.2';
+        title.style.color = '#1e3a8a';
+        heading.appendChild(title);
+        const subtitle = this.song().subtitle;
+        if (subtitle) {
+            const sub = document.createElement('p');
+            sub.textContent = subtitle;
+            sub.style.margin = '2px 0 0';
+            sub.style.fontSize = '13px';
+            sub.style.color = '#555';
+            heading.appendChild(sub);
+        }
+        page.appendChild(heading);
+
+        const lyrics = this.content().nativeElement.cloneNode(true) as HTMLElement;
+        lyrics.style.columnGap = '2rem';
+        lyrics.style.padding = '0';
+        lyrics.style.margin = '0';
+        lyrics.style.height = 'auto';
+        lyrics.style.maxHeight = 'none';
+        lyrics.style.overflow = 'visible';
+        // Canvas/PDF render ignores CSS variables from the live app stylesheet context in some cases,
+        // so inline the key colors for the cloned content.
+        lyrics.querySelectorAll<HTMLElement>('.chord').forEach((el) => {
+            el.style.color = '#b4231a';
+        });
+        lyrics.querySelectorAll<HTMLElement>('.section').forEach((el) => {
+            el.style.color = '#6a6f85';
+        });
+        page.appendChild(lyrics);
+
+        document.body.appendChild(page);
+
+        // Fit lyrics so the whole page (heading + lyrics) stays within one A4 page.
+        const maxColumns = Math.min(MaxColumns, Math.max(1, Math.floor(widthPx / MinColumnWidth)));
+        const result = fitToPage(
+            (fontSize, columns) => {
+                lyrics.style.fontSize = `${fontSize}px`;
+                lyrics.style.columnCount = String(columns);
+                return page.scrollHeight <= heightPx + 2 && page.scrollWidth <= widthPx + 2;
+            },
+            {
+                minFontSize: MinFontSize,
+                maxFontSize: MaxFontSize,
+                maxColumns,
+                step: 0.5,
+            },
+        );
+        // Re-apply the winning size (fitToPage leaves the last tried value behind).
+        lyrics.style.fontSize = `${result.fontSize}px`;
+        lyrics.style.columnCount = String(result.columns);
+        lyrics.style.overflow = 'hidden';
+
+        return {page, cleanup: () => page.remove()};
+    }
+
+    protected remove(): void {
+        let label = 'Smazat píseň';
+        if (this.song().demo) {
+            label = 'Skrýt ukázkovou píseň';
+        } else if (this.library.session()) {
+            label = 'Smazat píseň (půjde obnovit z koše)';
+        }
+        if (confirm(`${label} „${this.song().title}“?`)) {
+            this.library.deleteSong(this.song().id);
+        }
+    }
 }

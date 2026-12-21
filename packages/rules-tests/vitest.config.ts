@@ -1,10 +1,10 @@
-import { defineConfig } from 'vitest/config';
+import {defineConfig} from 'vitest/config';
 
 export default defineConfig({
-  test: {
-    fileParallelism: false,
-    include: ['src/**/*.test.ts'],
-    testTimeout: 20000,
-    hookTimeout: 30000,
-  },
+    test: {
+        fileParallelism: false,
+        include: ['src/**/*.test.ts'],
+        testTimeout: 20000,
+        hookTimeout: 30000,
+    },
 });
