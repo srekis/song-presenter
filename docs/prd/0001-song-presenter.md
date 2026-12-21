@@ -38,6 +38,7 @@ TRALALA TRALALA
 3. Presentation of the selected song (lyrics with chords).
 4. Editing of the selected song.
 5. Shared library for a closed group: invited members edit any song and see changes immediately, with history and offline support (Firebase Firestore, see ADR 0004; supersedes ADR 0002).
+6. Live session (“follow the leader”): in a shared library one member can lead a session; followers’ devices automatically switch to the same song (and transpose) in real time (ADR 0005).
 
 ## Target platforms
 iOS, Android, Windows, Linux, delivered as an installable PWA (see ADR 0001).

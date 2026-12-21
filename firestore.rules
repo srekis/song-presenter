@@ -139,6 +139,18 @@ service cloud.firestore {
         hasValidStamp(data);
     }
 
+    function isValidSession(data) {
+      return hasOnlyKeys(data, ['leaderUid', 'leaderName', 'songId', 'playlistId', 'transpose', 'updatedAt', 'active']) &&
+        data.keys().hasAll(['leaderUid', 'leaderName', 'songId', 'playlistId', 'transpose', 'updatedAt', 'active']) &&
+        data.leaderUid is string && data.leaderUid.size() <= 128 &&
+        isString(data.leaderName, 0, 100) &&
+        (data.songId == null || isString(data.songId, 0, 200)) &&
+        (data.playlistId == null || isString(data.playlistId, 0, 200)) &&
+        data.transpose is int && data.transpose >= -24 && data.transpose <= 24 &&
+        data.updatedAt is timestamp && data.updatedAt == request.time &&
+        data.active is bool;
+    }
+
     // The revision document that must be written in the same batch as a song version.
     function revisionAfter(libraryId, songId, version) {
       return /databases/$(database)/documents/libraries/$(libraryId)/songs/$(songId)/revisions/$(string(version));
@@ -234,6 +246,22 @@ service cloud.firestore {
         allow update: if isMember(libraryId) &&
           isValidPlaylist(request.resource.data) &&
           request.resource.data.version == resource.data.version + 1;
+
+        allow delete: if false;
+      }
+
+      // Live presentation session ("follow the leader").
+      match /sessions/{sessionId} {
+        allow read: if isMember(libraryId);
+
+        allow create, update: if isMember(libraryId) && isValidSession(request.resource.data) && (
+          // leader starts/updates own active session
+          (request.resource.data.active == true && request.resource.data.leaderUid == request.auth.uid) ||
+          // leader stops it
+          (request.resource.data.active == false && resource != null && resource.data.leaderUid == request.auth.uid) ||
+          // owner can stop an abandoned active session
+          (request.resource.data.active == false && isLibraryOwner(libraryId))
+        );
 
         allow delete: if false;
       }

@@ -9,6 +9,7 @@ import {
   RemoteMember,
   RemotePlaylist,
   RemoteRevision,
+  RemoteSession,
   RemoteSong,
   SharedStore,
   Unsubscribe,
@@ -17,10 +18,13 @@ import {
   planCreateInvite,
   planCreatePlaylist,
   planCreateSong,
+  planLeadSession,
   planRemoveMember,
   planRevokeInvite,
+  planStopSession,
   planUpdatePlaylist,
   planUpdateSong,
+  planUpdateSession,
   planUpload,
   PlanError,
   Role,
@@ -100,6 +104,15 @@ export class SharedSession {
   private recoveryStarted = false;
   private stopped = false;
 
+  // --- live presentation session -------------------------------------------
+  static readonly SESSION_ID = 'main';
+  readonly liveSession = signal<RemoteSession | null>(null);
+  /** Local preference: follow the active leader. */
+  readonly following = signal(true);
+  readonly leading = signal(false);
+  /** Last transpose published/seen for the live session (per song). */
+  readonly liveTranspose = signal(0);
+
   readonly entries = computed<SongEntry[]>(() =>
     this.remoteSongs()
       .filter((s) => !s.deleted)
@@ -123,6 +136,14 @@ export class SharedSession {
     () => this.members().find((m) => m.uid === this.uid)?.role ?? null,
   );
   readonly isOwner = computed(() => this.role() === 'owner');
+  readonly isLeader = computed(() => {
+    const live = this.liveSession();
+    return !!live?.active && live.leaderUid === this.uid;
+  });
+  readonly activeLeader = computed(() => {
+    const live = this.liveSession();
+    return live?.active ? live : null;
+  });
   /** Overall indicator over all songs. */
   readonly sync = computed<SyncState>(() => {
     const pending = this.remoteSongs().some((s) => s.pending);
@@ -160,12 +181,61 @@ export class SharedSession {
         },
         onError,
       ),
+      store.watchSession(libraryId, SharedSession.SESSION_ID, (s) => {
+        if (this.stopped) return;
+        this.liveSession.set(s);
+        if (!s?.active) this.leading.set(false);
+        else if (s.leaderUid === this.uid) this.leading.set(true);
+      }, onError),
     );
   }
 
   stop(): void {
     this.stopped = true;
     for (const stop of this.stops.splice(0)) stop();
+  }
+
+  // --- live session --------------------------------------------------------
+
+  beginLeading(songId: string | null, playlistId: string | null, transpose: number): void {
+    this.leading.set(true);
+    this.following.set(false);
+    this.liveTranspose.set(transpose);
+    this.fire(() =>
+      planLeadSession({
+        libraryId: this.libraryId,
+        sessionId: SharedSession.SESSION_ID,
+        uid: this.uid,
+        displayName: this.deps.displayName,
+        state: { songId, playlistId, transpose },
+      }),
+    );
+  }
+
+  publishLive(songId: string | null, playlistId: string | null, transpose: number): void {
+    if (!this.leading()) return;
+    this.liveTranspose.set(transpose);
+    this.fire(() =>
+      planUpdateSession({
+        libraryId: this.libraryId,
+        sessionId: SharedSession.SESSION_ID,
+        uid: this.uid,
+        displayName: this.deps.displayName,
+        state: { songId, playlistId, transpose },
+      }),
+    );
+  }
+
+  stopLeading(): void {
+    this.leading.set(false);
+    this.fire(() =>
+      planStopSession({ libraryId: this.libraryId, sessionId: SharedSession.SESSION_ID }),
+    );
+  }
+
+  setFollowing(value: boolean): void {
+    this.following.set(value);
+    if (value) this.leading.set(false);
   }
 
   songSync(id: string): SyncState {

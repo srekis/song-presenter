@@ -14,15 +14,24 @@
   border-bottom: 1px solid var(--border);
 }
 .heading {
-  flex: 1 1 12rem;
+  flex: none;
+  padding: 0.6rem 1.25rem;
+  background: color-mix(in srgb, var(--accent) 14%, var(--bg));
+  border-bottom: 1px solid var(--border);
+  border-left: 0.4rem solid var(--accent);
+}
+h2 {
+  color: var(--accent);
 }
 h2 {
   margin: 0;
-  font-size: 1.15rem;
+  font-size: 1.75rem;
+  line-height: 1.2;
+  font-weight: 700;
 }
 .subtitle {
-  margin: 0;
-  font-size: 0.85rem;
+  margin: 0.15rem 0 0;
+  font-size: 1rem;
   color: var(--muted);
 }
 .tools {
@@ -67,27 +76,44 @@ h2 {
 .lyrics.fitted {
   padding-bottom: 1rem;
 }
+button.following {
+  border-color: #4caf50;
+  color: #2e7d32;
+}
+button.live-stop {
+  border-color: #e53935;
+  color: #c62828;
+}
 
 @media print {
-  :host {
-    display: block;
-    height: auto;
+  @page {
+    size: A4 portrait;
+    margin: 10mm;
   }
-  .tools {
+
+  :host {
+    display: block !important;
+    height: auto !important;
+    overflow: hidden !important;
+  }
+  .tools,
+  .toolbar {
     display: none !important;
   }
-  .toolbar {
+  .heading {
+    padding: 0 0 4mm;
+    margin: 0 0 4mm;
     border-bottom: 1px solid #000;
-    padding: 0 0 0.5rem;
-    background: transparent;
   }
   .stage,
   .stage.scrollable {
-    overflow: visible;
-    height: auto;
-    min-height: 0;
+    overflow: hidden !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    flex: none !important;
   }
   .lyrics {
-    padding: 0.75rem 0 0;
+    padding: 0 !important;
   }
 }

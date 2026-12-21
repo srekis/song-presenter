@@ -586,6 +586,66 @@ describe('revisions', () => {
   });
 });
 
+describe('live sessions', () => {
+  const sessionRef = (db: Firestore, id = 'main') => doc(db, 'libraries', LIB, 'sessions', id);
+  const sessionData = (uid: string, active = true) => ({
+    leaderUid: uid,
+    leaderName: 'Pepa',
+    songId: SONG,
+    playlistId: null,
+    transpose: 0,
+    updatedAt: serverTimestamp(),
+    active,
+  });
+
+  it('allows a member to start and update own active session', async () => {
+    await assertSucceeds(setDoc(sessionRef(as(OWNER)), sessionData(OWNER, true)));
+    await assertSucceeds(
+      setDoc(sessionRef(as(OWNER)), { ...sessionData(OWNER, true), transpose: 2, songId: 'other' }),
+    );
+  });
+
+  it('allows the leader to stop their session', async () => {
+    await assertSucceeds(setDoc(sessionRef(as(OWNER)), sessionData(OWNER, true)));
+    await assertSucceeds(
+      setDoc(sessionRef(as(OWNER)), {
+        leaderUid: '',
+        leaderName: '',
+        songId: null,
+        playlistId: null,
+        transpose: 0,
+        updatedAt: serverTimestamp(),
+        active: false,
+      }),
+    );
+  });
+
+  it('denies a non-leader from hijacking an active session', async () => {
+    await assertSucceeds(setDoc(sessionRef(as(OWNER)), sessionData(OWNER, true)));
+    await assertFails(setDoc(sessionRef(as(EDITOR)), sessionData(EDITOR, true)));
+  });
+
+  it('allows owner to stop an abandoned active session', async () => {
+    await assertSucceeds(setDoc(sessionRef(as(EDITOR)), sessionData(EDITOR, true)));
+    await assertSucceeds(
+      setDoc(sessionRef(as(OWNER)), {
+        leaderUid: '',
+        leaderName: '',
+        songId: null,
+        playlistId: null,
+        transpose: 0,
+        updatedAt: serverTimestamp(),
+        active: false,
+      }),
+    );
+  });
+
+  it('denies non-member read/write', async () => {
+    await assertFails(getDoc(sessionRef(as(STRANGER))));
+    await assertFails(setDoc(sessionRef(as(STRANGER)), sessionData(STRANGER, true)));
+  });
+});
+
 describe('playlists', () => {
   const playlistRef = (db: Firestore, id = PLAYLIST) => doc(db, 'libraries', LIB, 'playlists', id);
   const data = (uid: string, version: number, extra: Record<string, unknown> = {}) => ({

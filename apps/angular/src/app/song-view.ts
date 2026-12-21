@@ -14,7 +14,18 @@ import {
   viewChild,
 } from '@angular/core';
 import { parseSpt, transposeSong, type FitResult } from '@song-presenter/core';
-import { FIT_ENVIRONMENT, FitPreference, observeResize, runFit } from './fit-layout';
+import {
+  FIT_ENVIRONMENT,
+  FitPreference,
+  observeResize,
+  runFit,
+  MIN_COLUMN_WIDTH,
+  MIN_FONT_SIZE,
+  MAX_FONT_SIZE,
+  MAX_COLUMNS,
+} from './fit-layout';
+import { fitToPage } from '@song-presenter/core';
+import { Icon } from './icon';
 import { HistoryDialog } from './history-dialog';
 import { Library } from './library';
 import { SYNC_LABELS } from './shared/conflict';
@@ -24,15 +35,21 @@ import { isEditableTarget, keyDirection, neighbourId } from './song-navigation';
 import { classifySwipe } from './swipe';
 import { SongLines } from './song-lines';
 import { UppercasePreference } from './uppercase-preference';
+import { exportFileName } from './song-utils';
 
 const MIN_FONT = 12;
 const MAX_FONT = 40;
+/** Printable area (A4 minus 10mm margins on each side) used for print-only fitting. */
+const PRINT_WIDTH_MM = 190;
+/** A4 height minus margins and room for the song heading. */
+const PRINT_HEIGHT_MM = 255;
+const MM_TO_PX = 96 / 25.4;
 
 /** Presentation mode: transposable, zoomable lyrics with chords plus the song's toolbar. */
 @Component({
   selector: 'app-song-view',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [SongLines, HistoryDialog],
+  imports: [SongLines, HistoryDialog, Icon],
   templateUrl: './song-view.html',
   styleUrl: './song-view.css',
   host: { '(document:keydown)': 'onKeydown($event)' },
@@ -73,9 +90,17 @@ export class SongView {
   protected readonly scrollable = computed(() => !this.fitting() || !this.fit().fits);
 
   /** Transposition resets whenever another song is shown. */
-  protected readonly semitones = linkedSignal<string, number>({
-    source: () => this.song().id,
-    computation: () => 0,
+  protected readonly semitones = linkedSignal<{ id: string; t: number }, number>({
+    source: () => ({ id: this.song().id, t: this.followedTranspose() }),
+    computation: (s) => s.t,
+  });
+
+  /** Transpose requested by the followed leader for the current song. */
+  private readonly followedTranspose = computed(() => {
+    const session = this.library.session();
+    const live = session?.activeLeader();
+    if (!session || !live || !session.following() || session.isLeader()) return 0;
+    return live.songId === this.song().id ? live.transpose : 0;
   });
 
   constructor() {
@@ -95,6 +120,13 @@ export class SongView {
       this.fit.set(
         runFit(this.stage().nativeElement, this.content().nativeElement, this.fitEnvironment),
       );
+    });
+
+    // When leading a live session, publish the current song + transpose.
+    afterRenderEffect(() => {
+      const session = this.library.session();
+      if (!session?.leading()) return;
+      session.publishLive(this.song().id, this.library.activePlaylistId(), this.semitones());
     });
   }
 
@@ -192,16 +224,133 @@ export class SongView {
     select.value = '';
   }
 
-  protected print(): void {
-    const previous = document.title;
-    document.title = this.song().title || previous;
-    const restore = () => {
-      document.title = previous;
+  /** Overridable in tests to avoid loading real PDF libs. */
+  protected pdfLibs(): Promise<{
+    jsPDF: new (options: { orientation: 'portrait'; unit: 'mm'; format: 'a4' }) => {
+      addImage(
+        imageData: string,
+        format: string,
+        x: number,
+        y: number,
+        w: number,
+        h: number,
+        alias?: undefined,
+        compression?: 'FAST',
+      ): void;
+      save(filename: string): void;
     };
-    window.addEventListener('afterprint', restore, { once: true });
-    window.print();
-    // Some browsers don't fire afterprint reliably; restore after a tick as fallback.
-    setTimeout(restore, 1000);
+    html2canvas: (element: HTMLElement, options: object) => Promise<HTMLCanvasElement>;
+  }> {
+    return Promise.all([
+      import('jspdf').then((m) => m.jsPDF),
+      import('html2canvas').then((m) => m.default),
+    ]).then(([jsPDF, html2canvas]) => ({ jsPDF, html2canvas }));
+  }
+
+  protected async exportPdf(): Promise<void> {
+    const { jsPDF, html2canvas } = await this.pdfLibs();
+    const { page, cleanup } = this.buildPrintPage();
+    try {
+      const widthPx = Math.round(PRINT_WIDTH_MM * MM_TO_PX);
+      const heightPx = Math.round(PRINT_HEIGHT_MM * MM_TO_PX);
+      const canvas = await html2canvas(page, {
+        scale: 2,
+        backgroundColor: '#ffffff',
+        width: widthPx,
+        height: heightPx,
+        windowWidth: widthPx,
+        windowHeight: heightPx,
+      });
+      const img = canvas.toDataURL('image/jpeg', 0.95);
+      const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+      doc.addImage(img, 'JPEG', 10, 10, PRINT_WIDTH_MM, PRINT_HEIGHT_MM, undefined, 'FAST');
+      doc.save(exportFileName(this.song().title).replace(/\.spt$/i, '.pdf'));
+    } finally {
+      cleanup();
+    }
+  }
+
+  /**
+   * Builds an offscreen A4 page (heading + lyrics) fitted to exactly one page.
+   * Caller must call cleanup() to remove it from the DOM.
+   */
+  private buildPrintPage(): { page: HTMLElement; cleanup: () => void } {
+    const widthPx = Math.round(PRINT_WIDTH_MM * MM_TO_PX);
+    const heightPx = Math.round(PRINT_HEIGHT_MM * MM_TO_PX);
+    const page = document.createElement('div');
+    page.style.position = 'fixed';
+    page.style.left = '-10000px';
+    page.style.top = '0';
+    page.style.width = `${widthPx}px`;
+    page.style.height = `${heightPx}px`;
+    page.style.padding = '0';
+    page.style.margin = '0';
+    page.style.overflow = 'hidden';
+    page.style.background = '#ffffff';
+    page.style.color = '#1b1d27';
+    page.style.fontFamily = 'system-ui, sans-serif';
+    page.style.setProperty('--chord-color', '#b4231a');
+    page.style.setProperty('--muted', '#6a6f85');
+    page.style.setProperty('--accent', '#1e3a8a');
+
+    const heading = document.createElement('div');
+    heading.style.borderBottom = '1px solid #000';
+    heading.style.padding = '0 0 10px';
+    heading.style.margin = '0 0 10px';
+    const title = document.createElement('h2');
+    title.textContent = this.song().title;
+    title.style.margin = '0';
+    title.style.fontSize = '18px';
+    title.style.lineHeight = '1.2';
+    title.style.color = '#1e3a8a';
+    heading.appendChild(title);
+    const subtitle = this.song().subtitle;
+    if (subtitle) {
+      const sub = document.createElement('p');
+      sub.textContent = subtitle;
+      sub.style.margin = '2px 0 0';
+      sub.style.fontSize = '13px';
+      sub.style.color = '#555';
+      heading.appendChild(sub);
+    }
+    page.appendChild(heading);
+
+    const lyrics = this.content().nativeElement.cloneNode(true) as HTMLElement;
+    lyrics.style.columnGap = '2rem';
+    lyrics.style.padding = '0';
+    lyrics.style.margin = '0';
+    lyrics.style.height = 'auto';
+    lyrics.style.maxHeight = 'none';
+    lyrics.style.overflow = 'visible';
+    // Canvas/PDF render ignores CSS variables from the live app stylesheet context in some cases,
+    // so inline the key colors for the cloned content.
+    lyrics.querySelectorAll<HTMLElement>('.chord').forEach((el) => (el.style.color = '#b4231a'));
+    lyrics.querySelectorAll<HTMLElement>('.section').forEach((el) => (el.style.color = '#6a6f85'));
+    page.appendChild(lyrics);
+
+    document.body.appendChild(page);
+
+    // Fit lyrics so the whole page (heading + lyrics) stays within one A4 page.
+    const maxColumns = Math.min(MAX_COLUMNS, Math.max(1, Math.floor(widthPx / MIN_COLUMN_WIDTH)));
+    const result = fitToPage(
+      (fontSize, columns) => {
+        lyrics.style.fontSize = `${fontSize}px`;
+        lyrics.style.columnCount = String(columns);
+        return page.scrollHeight <= heightPx + 2 && page.scrollWidth <= widthPx + 2;
+      },
+      {
+        minFontSize: MIN_FONT_SIZE,
+        maxFontSize: MAX_FONT_SIZE,
+        maxColumns,
+        step: 0.5,
+      },
+    );
+    // Re-apply the winning size (fitToPage leaves the last tried value behind).
+    lyrics.style.fontSize = `${result.fontSize}px`;
+    lyrics.style.columnCount = String(result.columns);
+    lyrics.style.overflow = 'hidden';
+
+    return { page, cleanup: () => page.remove() };
   }
 
   protected remove(): void {

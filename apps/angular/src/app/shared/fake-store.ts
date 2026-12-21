@@ -190,6 +190,28 @@ export class FakeSharedStore extends SharedStore {
     );
   }
 
+  override watchSession(
+    libraryId: string,
+    sessionId: string,
+    next: (session: import('./shared-store').RemoteSession | null) => void,
+    _error: (e: unknown) => void,
+  ): Unsubscribe {
+    const path = `libraries/${libraryId}/sessions/${sessionId}`;
+    return this.watch(() => {
+      const d = this.docs.get(path);
+      if (!d) return next(null);
+      next({
+        leaderUid: (d['leaderUid'] as string) ?? '',
+        leaderName: (d['leaderName'] as string) ?? '',
+        songId: (d['songId'] as string | null) ?? null,
+        playlistId: (d['playlistId'] as string | null) ?? null,
+        transpose: Number(d['transpose'] ?? 0),
+        updatedAtMs: (d['updatedAt'] as number) ?? null,
+        active: d['active'] === true,
+      });
+    });
+  }
+
   private watch(emit: () => void): Unsubscribe {
     this.listeners.add(emit);
     emit();
@@ -228,9 +250,9 @@ export class FakeSharedStore extends SharedStore {
     const out: Doc = {};
     for (const [key, value] of Object.entries(data)) {
       if (value === undefined) continue;
-      if (typeof value === 'object' && !Array.isArray(value)) {
+      if (typeof value === 'object' && value !== null && !Array.isArray(value)) {
         out[key] = '$serverTimestamp' in value ? this.clock++ : value.$timestamp;
-      } else out[key] = value;
+      } else out[key] = value as unknown;
     }
     return out;
   }

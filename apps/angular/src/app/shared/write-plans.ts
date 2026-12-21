@@ -7,7 +7,14 @@ export interface TimestampValue {
   $timestamp: number;
 }
 export type WriteValue =
-  string | number | boolean | string[] | typeof SERVER_TIMESTAMP | TimestampValue | undefined;
+  | string
+  | number
+  | boolean
+  | null
+  | string[]
+  | typeof SERVER_TIMESTAMP
+  | TimestampValue
+  | undefined;
 
 /** One document write. `set` replaces the whole document (create or update, as the rules see it). */
 export type WriteOp =
@@ -257,6 +264,65 @@ export function planRemoveMember(libraryId: string, uid: string): WriteOp[] {
 }
 
 /** Creates many songs, splitting into batches that respect the 500-operation limit. */
+
+export interface SessionState {
+  songId: string | null;
+  playlistId?: string | null;
+  transpose: number;
+}
+
+export function planLeadSession(p: {
+  libraryId: string;
+  sessionId: string;
+  uid: string;
+  displayName: string;
+  state: SessionState;
+}): WriteOp[] {
+  return [
+    {
+      type: 'set',
+      path: `${lib(p.libraryId)}/sessions/${p.sessionId}`,
+      data: {
+        leaderUid: p.uid,
+        leaderName: clip(p.displayName, MAX_NAME) || 'Vedoucí',
+        songId: p.state.songId,
+        playlistId: p.state.playlistId ?? null,
+        transpose: Math.trunc(p.state.transpose),
+        updatedAt: SERVER_TIMESTAMP,
+        active: true,
+      },
+    },
+  ];
+}
+
+export function planUpdateSession(p: {
+  libraryId: string;
+  sessionId: string;
+  uid: string;
+  displayName: string;
+  state: SessionState;
+}): WriteOp[] {
+  // same shape as lead; rules only require leaderUid == auth.uid and active true
+  return planLeadSession(p);
+}
+
+export function planStopSession(p: { libraryId: string; sessionId: string }): WriteOp[] {
+  return [
+    {
+      type: 'set',
+      path: `${lib(p.libraryId)}/sessions/${p.sessionId}`,
+      data: {
+        leaderUid: '',
+        leaderName: '',
+        songId: null,
+        playlistId: null,
+        transpose: 0,
+        updatedAt: SERVER_TIMESTAMP,
+        active: false,
+      },
+    },
+  ];
+}
 export function planUpload(p: {
   libraryId: string;
   uid: string;

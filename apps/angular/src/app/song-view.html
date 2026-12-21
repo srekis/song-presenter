@@ -1,18 +1,22 @@
 <header class="toolbar">
-  <div class="heading">
-    <h2>{{ song().title }}</h2>
-    @if (song().subtitle) {
-    <p class="subtitle">{{ song().subtitle }}</p>
-    }
-  </div>
   <div class="tools">
-    <label class="fit-toggle">
-      <input type="checkbox" [checked]="fitting()" (change)="fitPreference.toggle()" />
-      Přizpůsobit stránce
+    <label class="fit-toggle" title="Přizpůsobit stránce">
+      <input
+        type="checkbox"
+        aria-label="Přizpůsobit stránce"
+        [checked]="fitting()"
+        (change)="fitPreference.toggle()"
+      />
+      <app-icon name="fit" />
     </label>
-    <label class="fit-toggle uppercase-toggle">
-      <input type="checkbox" [checked]="uppercase()" (change)="uppercasePreference.toggle()" />
-      Velká písmena
+    <label class="fit-toggle uppercase-toggle" title="Velká písmena">
+      <input
+        type="checkbox"
+        aria-label="Velká písmena"
+        [checked]="uppercase()"
+        (change)="uppercasePreference.toggle()"
+      />
+      <app-icon name="uppercase" />
     </label>
     <span class="group" aria-label="Velikost písma">
       <button type="button" (click)="zoom(-2)" [disabled]="fitting()" aria-label="Zmenšit písmo">
@@ -29,36 +33,93 @@
       <button type="button" (click)="transpose(-1)" aria-label="Transponovat dolů">♭</button>
       <output class="semitones">{{ transposeLabel() }}</output>
       <button type="button" (click)="transpose(1)" aria-label="Transponovat nahoru">♯</button>
-      <button type="button" (click)="semitones.set(0)" [disabled]="semitones() === 0">Reset</button>
+      <button
+        type="button"
+        title="Reset transpozice"
+        aria-label="Reset transpozice"
+        (click)="semitones.set(0)"
+        [disabled]="semitones() === 0"
+      >
+        <app-icon name="reset" />
+      </button>
     </span>
     <button
       type="button"
+      title="Celá obrazovka"
+      aria-label="Celá obrazovka"
       (click)="screen.toggleFullscreen()"
       [attr.aria-pressed]="screen.fullscreen()"
     >
-      Celá obrazovka
+      <app-icon name="fullscreen" />
     </button>
     @if (screen.wakeLockSupported) {
     <button
       type="button"
+      title="Nezhasínat"
+      aria-label="Nezhasínat"
       (click)="screen.toggleKeepAwake()"
       [attr.aria-pressed]="screen.keepAwake()"
     >
-      Nezhasínat
+      <app-icon name="awake" />
     </button>
-    } @if (library.session()) {
+    } @if (library.session(); as session) {
     <span class="sync" role="status">{{ syncLabel() }}</span>
-    <button type="button" (click)="historyOpen.set(true)">Historie</button>
-    }
-    <button type="button" (click)="edit.emit()">Upravit</button>
-    <button type="button" (click)="exportSong.emit()">Exportovat .spt</button>
-    <button type="button" (click)="print()">Tisk / PDF</button>
-    <button type="button" class="danger" (click)="remove()">
-      {{ song().demo ? 'Skrýt' : 'Smazat' }}
+    <button type="button" title="Historie" aria-label="Historie" (click)="historyOpen.set(true)">
+      <app-icon name="history" />
+    </button>
+    @if (session.activeLeader(); as live) { @if (session.isLeader()) {
+    <button type="button" class="live-stop" (click)="session.stopLeading()" title="Ukončit sdílení">
+      Sdílím
+    </button>
+    } @else {
+    <button
+      type="button"
+      [class.following]="session.following()"
+      (click)="session.setFollowing(!session.following())"
+      [title]="session.following() ? 'Sledujete ' + live.leaderName + ' – kliknutím odpojit' : 'Připojit ke sdílení (' + live.leaderName + ')'"
+    >
+      {{ session.following() ? 'Sleduji: ' + live.leaderName : 'Sledovat: ' + live.leaderName }}
+    </button>
+    } } @else {
+    <button
+      type="button"
+      (click)="session.beginLeading(song().id, library.activePlaylistId(), semitones())"
+      title="Ostatní uvidí, co zobrazuji"
+    >
+      Sdílet
+    </button>
+    } }
+    <button type="button" title="Upravit" aria-label="Upravit" (click)="edit.emit()">
+      <app-icon name="edit" />
+    </button>
+    <button
+      type="button"
+      title="Exportovat .spt"
+      aria-label="Exportovat .spt"
+      (click)="exportSong.emit()"
+    >
+      <app-icon name="export" />
+    </button>
+    <button type="button" title="Exportovat PDF" aria-label="Exportovat PDF" (click)="exportPdf()">
+      <app-icon name="print" />
+    </button>
+    <button
+      type="button"
+      class="danger"
+      [title]="song().demo ? 'Skrýt' : 'Smazat'"
+      [attr.aria-label]="song().demo ? 'Skrýt' : 'Smazat'"
+      (click)="remove()"
+    >
+      <app-icon [name]="song().demo ? 'hide' : 'trash'" />
     </button>
     @if (library.activePlaylist(); as playlist) {
-    <button type="button" (click)="library.removeFromPlaylist(playlist.id, song().id)">
-      Odebrat z playlistu
+    <button
+      type="button"
+      title="Odebrat z playlistu"
+      aria-label="Odebrat z playlistu"
+      (click)="library.removeFromPlaylist(playlist.id, song().id)"
+    >
+      <app-icon name="remove" />
     </button>
     } @if (otherPlaylists().length) {
     <select aria-label="Přidat do playlistu" (change)="addToPlaylist($event)">
@@ -70,6 +131,12 @@
     }
   </div>
 </header>
+<div class="heading">
+  <h2>{{ song().title }}</h2>
+  @if (song().subtitle) {
+  <p class="subtitle">{{ song().subtitle }}</p>
+  }
+</div>
 <div
   #stage
   class="stage"

@@ -25,6 +25,7 @@ import {
   RemoteMembership,
   RemotePlaylist,
   RemoteRevision,
+  RemoteSession,
   RemoteSong,
   SharedStore,
   Unsubscribe,
@@ -180,6 +181,31 @@ class FirestoreSharedStore extends SharedStore {
             pending: d.metadata.hasPendingWrites,
           })),
         ),
+      error,
+    );
+  }
+
+  override watchSession(
+    libraryId: string,
+    sessionId: string,
+    next: (session: RemoteSession | null) => void,
+    error: (e: unknown) => void,
+  ): Unsubscribe {
+    return onSnapshot(
+      doc(this.db, 'libraries', libraryId, 'sessions', sessionId),
+      (snap) => {
+        if (!snap.exists()) return next(null);
+        const data = snap.data({ serverTimestamps: 'estimate' });
+        next({
+          leaderUid: String(data['leaderUid'] ?? ''),
+          leaderName: String(data['leaderName'] ?? ''),
+          songId: typeof data['songId'] === 'string' ? data['songId'] : null,
+          playlistId: typeof data['playlistId'] === 'string' ? data['playlistId'] : null,
+          transpose: Number(data['transpose'] ?? 0),
+          updatedAtMs: millis(data['updatedAt']),
+          active: data['active'] === true,
+        });
+      },
       error,
     );
   }

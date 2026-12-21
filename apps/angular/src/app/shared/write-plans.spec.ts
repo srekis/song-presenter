@@ -4,8 +4,10 @@ import {
   planCreatePlaylist,
   planCreateSong,
   planJoin,
+  planLeadSession,
   planRemoveMember,
   planRevokeInvite,
+  planStopSession,
   planUpdatePlaylist,
   planUpdateSong,
   planUpload,
@@ -155,6 +157,29 @@ describe('write plans', () => {
       'delete libraries/L1/members/u7',
       'delete users/u7/memberships/L1',
     ]);
+  });
+
+  it('plans a live session lead/update and stop', () => {
+    const lead = planLeadSession({
+      libraryId: 'L1',
+      sessionId: 'main',
+      uid: 'u1',
+      displayName: 'Pepa',
+      state: { songId: 's1', playlistId: 'p1', transpose: 2 },
+    });
+    expect(paths(lead)).toEqual(['set libraries/L1/sessions/main']);
+    expect(data(lead[0])).toMatchObject({
+      leaderUid: 'u1',
+      leaderName: 'Pepa',
+      songId: 's1',
+      playlistId: 'p1',
+      transpose: 2,
+      active: true,
+      updatedAt: SERVER_TIMESTAMP,
+    });
+
+    const stop = planStopSession({ libraryId: 'L1', sessionId: 'main' });
+    expect(data(stop[0])).toMatchObject({ active: false, songId: null, leaderUid: '' });
   });
 
   it('splits an upload into batches of at most chunkSize songs (2 writes each)', () => {

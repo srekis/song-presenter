@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, inject, signal, untracked } from '@angular/core';
 import { AuthService } from './auth';
 import { ConflictDialog } from './conflict-dialog';
 import { ImportDialog } from './import-dialog';
@@ -37,6 +37,26 @@ export class App {
     inject(AuthService).start();
     this.sharing.init();
     void this.library.load();
+
+    // Follow the active live session leader (song/playlist selection).
+    effect(() => {
+      const session = this.library.session();
+      const live = session?.activeLeader();
+      if (!session || !live || !session.following() || session.isLeader()) return;
+      const songId = live.songId;
+      const playlistId = live.playlistId;
+      untracked(() => {
+        if (playlistId && session.playlists().some((p) => p.id === playlistId)) {
+          if (this.library.activePlaylistId() !== playlistId) {
+            this.library.activePlaylistId.set(playlistId);
+          }
+        }
+        if (songId && this.library.selectedId() !== songId && session.entries().some((s) => s.id === songId)) {
+          this.library.select(songId);
+          this.editing.set(false);
+        }
+      });
+    });
   }
 
   protected async newSong(): Promise<void> {
@@ -60,6 +80,10 @@ export class App {
   protected pickedSong(): void {
     this.editing.set(false);
     this.drawerOpen.set(false);
+    const session = this.library.session();
+    if (session?.following() && session.activeLeader() && !session.isLeader()) {
+      session.setFollowing(false);
+    }
   }
 
   protected exportSong(song: SongEntry): void {

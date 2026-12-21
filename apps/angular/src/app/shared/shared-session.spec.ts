@@ -124,6 +124,40 @@ describe('SharedSession songs', () => {
   });
 });
 
+describe('SharedSession live session', () => {
+  it('publishes leader state and followers observe it', async () => {
+    const s = setup();
+    const id = seed(s);
+    expect(s.session.activeLeader()).toBeNull();
+    s.session.beginLeading(id, 'pl1', -2);
+    await flush();
+    expect(s.session.isLeader()).toBe(true);
+    expect(s.session.activeLeader()).toMatchObject({
+      leaderUid: 'me',
+      songId: id,
+      playlistId: 'pl1',
+      transpose: -2,
+      active: true,
+    });
+
+    // second client sees it
+    const follower = s.make('other');
+    await flush();
+    expect(follower.isLeader()).toBe(false);
+    expect(follower.activeLeader()?.songId).toBe(id);
+    expect(follower.activeLeader()?.transpose).toBe(-2);
+
+    s.session.publishLive(id, 'pl1', 3);
+    await flush();
+    expect(follower.activeLeader()?.transpose).toBe(3);
+
+    s.session.stopLeading();
+    await flush();
+    expect(s.session.isLeader()).toBe(false);
+    expect(follower.activeLeader()).toBeNull();
+  });
+});
+
 describe('SharedSession conflicts', () => {
   it('opens the conflict dialog on save when someone else saved meanwhile, without writing', () => {
     const s = setup();

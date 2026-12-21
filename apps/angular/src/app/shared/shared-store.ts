@@ -49,6 +49,16 @@ export interface RemoteInvite {
   expiresAtMs: number | null;
 }
 
+export interface RemoteSession {
+  leaderUid: string;
+  leaderName: string;
+  songId: string | null;
+  playlistId: string | null;
+  transpose: number;
+  updatedAtMs: number | null;
+  active: boolean;
+}
+
 /** Thin interface over the Firestore calls the app needs; tests use an in-memory fake. */
 export abstract class SharedStore {
   /** Writes all operations atomically (one batch). Resolves once the server acknowledged them. */
@@ -81,6 +91,12 @@ export abstract class SharedStore {
   abstract watchPlaylists(
     libraryId: string,
     next: (playlists: RemotePlaylist[]) => void,
+    error: (e: unknown) => void,
+  ): Unsubscribe;
+  abstract watchSession(
+    libraryId: string,
+    sessionId: string,
+    next: (session: RemoteSession | null) => void,
     error: (e: unknown) => void,
   ): Unsubscribe;
 }
