@@ -4,6 +4,10 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+overrides:
+  stream-chain: 4.4.2
+  tar@^8: 8.1.9
+
 importers:
 
   .:
@@ -5068,8 +5072,8 @@ packages:
     resolution: {integrity: sha512-eCPu1qRxPVkl5605OTWF8Wz40b4Mf45NY5LQmVPQ599knfs5QhASUm9GbJ5BDMDOXgrnh0wyEdvzmL//YMlw0A==}
     engines: {node: '>=18'}
 
-  stream-chain@4.4.3:
-    resolution: {integrity: sha512-bVeANBrBws1IZ+sTJssaQFaUaXjxVAj36gK8rS9eqxR2ibf4+BXcbQ/MuRIjSOXyZlcJXRUharTpNKoF9/JmZA==}
+  stream-chain@4.4.2:
+    resolution: {integrity: sha512-6WQtf7XW70N8/IXV4DfpTswi0VHTahsB0nO5UlLGp5HarJN+Q7VHT5HvBMlH9x0x77e+kJFnQkhkCdvFkwv2Vw==}
 
   stream-events@1.0.5:
     resolution: {integrity: sha512-E1GUzBSgvct8Jsb3v2X15pjzN1tYebtbLaMg+eBOUOAxgbLoSbT2NS91ckc5lJD1KfLjId+jXJRgo0qnV5Nerg==}
@@ -5156,8 +5160,8 @@ packages:
     resolution: {integrity: sha512-to/OxuCk5DeVONcjjODT7aeoRq5NIPPlfPc0tNML+wLlnf6u5BcJz97Uukv3pT3jzorkFhUevylkAiBr+ZmV2w==}
     engines: {node: '>=18'}
 
-  tar@8.1.12:
-    resolution: {integrity: sha512-4XjYPYgLAbjmPxcXv/3CNUO3aNJ17yVhYGbGLlI7ZUnT9BU8Jy24Vs1+6IhLzx3DGPdTom1SNkuvvXblX4CH2w==}
+  tar@8.1.9:
+    resolution: {integrity: sha512-Plyss5boVYRxjz6MJKWsEvXdCsIHqIheY/E/ZqbNIbsPhh0IBIvfumnSHzjeZT3tNV3k5+37+YR5sGoFi9ZIBg==}
     engines: {node: '>=22'}
 
   tcp-port-used@1.0.4:
@@ -8931,7 +8935,7 @@ snapshots:
       retry: 0.13.1
       semver: 7.8.6
       sql-formatter: 15.10.1
-      stream-chain: 4.4.3
+      stream-chain: 4.4.2
       stream-json: 3.9.0
       superstatic: 10.0.0(supports-color@8.1.1)
       tar: 7.5.24
@@ -9958,7 +9962,7 @@ snapshots:
       nopt: 10.0.1
       proc-log: 7.0.0
       semver: 7.8.6
-      tar: 8.1.12
+      tar: 8.1.9
       tinyglobby: 0.2.17
       undici: 8.14.1
       which: 7.0.0
@@ -10790,7 +10794,7 @@ snapshots:
 
   stdin-discarder@0.3.2: {}
 
-  stream-chain@4.4.3: {}
+  stream-chain@4.4.2: {}
 
   stream-events@1.0.5:
     dependencies:
@@ -10798,7 +10802,7 @@ snapshots:
 
   stream-json@3.9.0:
     dependencies:
-      stream-chain: 4.4.3
+      stream-chain: 4.4.2
 
   stream-shift@1.0.3: {}
 
@@ -10919,7 +10923,7 @@ snapshots:
       minizlib: 3.1.0
       yallist: 5.0.0
 
-  tar@8.1.12:
+  tar@8.1.9:
     optional: true
 
   tcp-port-used@1.0.4(supports-color@8.1.1):

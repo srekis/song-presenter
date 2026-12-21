@@ -10,3 +10,7 @@ allowBuilds:
   msgpackr-extract: false
   protobufjs: false
   re2: false
+# Pin packages that were published within pnpm's minimumReleaseAge window (CI rejects fresh releases).
+overrides:
+  stream-chain: 4.4.2
+  tar@^8: 8.1.9
