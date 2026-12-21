@@ -51,7 +51,8 @@
     <button type="button" (click)="historyOpen.set(true)">Historie</button>
     }
     <button type="button" (click)="edit.emit()">Upravit</button>
-    <button type="button" (click)="exportSong.emit()">Exportovat</button>
+    <button type="button" (click)="exportSong.emit()">Exportovat .spt</button>
+    <button type="button" (click)="print()">Tisk / PDF</button>
     <button type="button" class="danger" (click)="remove()">
       {{ song().demo ? 'Skrýt' : 'Smazat' }}
     </button>

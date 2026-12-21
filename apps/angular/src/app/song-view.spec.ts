@@ -87,6 +87,28 @@ describe('SongView', () => {
     const { el } = await mount(song('1', '[C]x'));
     expect(el.querySelector('.subtitle')).toBeNull();
   });
+
+  it('prints the song via the browser print dialog and restores the document title', async () => {
+    const { el, fixture } = await mount(song('1', '[C]x'));
+    const print = vi.fn();
+    const originalTitle = document.title;
+    document.title = 'Song Presenter';
+    vi.stubGlobal('print', print);
+    try {
+      const button = [...el.querySelectorAll('button')].find(
+        (b) => b.textContent?.trim() === 'Tisk / PDF',
+      ) as HTMLButtonElement;
+      button.click();
+      await fixture.whenStable();
+      expect(print).toHaveBeenCalledOnce();
+      expect(document.title).toBe('T1');
+      window.dispatchEvent(new Event('afterprint'));
+      expect(document.title).toBe('Song Presenter');
+    } finally {
+      document.title = originalTitle;
+      vi.unstubAllGlobals();
+    }
+  });
 });
 
 /** Fake layout: the song fits when its text length times font size per column stays within a budget. */

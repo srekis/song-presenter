@@ -192,6 +192,18 @@ export class SongView {
     select.value = '';
   }
 
+  protected print(): void {
+    const previous = document.title;
+    document.title = this.song().title || previous;
+    const restore = () => {
+      document.title = previous;
+    };
+    window.addEventListener('afterprint', restore, { once: true });
+    window.print();
+    // Some browsers don't fire afterprint reliably; restore after a tick as fallback.
+    setTimeout(restore, 1000);
+  }
+
   protected remove(): void {
     const label = this.song().demo
       ? 'Skrýt ukázkovou píseň'

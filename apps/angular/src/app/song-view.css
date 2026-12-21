@@ -67,3 +67,27 @@ h2 {
 .lyrics.fitted {
   padding-bottom: 1rem;
 }
+
+@media print {
+  :host {
+    display: block;
+    height: auto;
+  }
+  .tools {
+    display: none !important;
+  }
+  .toolbar {
+    border-bottom: 1px solid #000;
+    padding: 0 0 0.5rem;
+    background: transparent;
+  }
+  .stage,
+  .stage.scrollable {
+    overflow: visible;
+    height: auto;
+    min-height: 0;
+  }
+  .lyrics {
+    padding: 0.75rem 0 0;
+  }
+}

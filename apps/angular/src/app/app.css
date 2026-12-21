@@ -67,3 +67,19 @@ main {
     background: rgb(0 0 0 / 0.4);
   }
 }
+
+@media print {
+  :host {
+    display: block;
+    height: auto;
+  }
+  .topbar,
+  .sidebar,
+  .backdrop,
+  .drop {
+    display: none !important;
+  }
+  main {
+    overflow: visible;
+  }
+}
