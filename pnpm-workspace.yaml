@@ -5,7 +5,7 @@ packages:
 allowBuilds:
   '@firebase/util': false
   '@parcel/watcher': false
-  core-js: set this to true or false
+  core-js: false
   esbuild: false
   lmdb: false
   msgpackr-extract: false
