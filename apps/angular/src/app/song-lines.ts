@@ -20,7 +20,17 @@ const LINK_DIRECTIVES = new Set(['link', 'url', 'youtube']);
             @for (segment of line; track $index) {
               <span class="segment">
                 <span class="chord">{{ segment.chord }}</span>
-                <span class="text">@for (part of parts(segment.text); track $index) {@if (part.href) {<a [href]="part.href" target="_blank" rel="noopener noreferrer">{{ part.text }}</a>} @else {{{ part.text }}}}</span>
+                <span class="text">
+                  @for (part of parts(segment.text); track $index) {
+                    @if (part.href) {
+                      <a [href]="part.href" target="_blank" rel="noopener noreferrer">{{
+                        part.text
+                      }}</a>
+                    } @else {
+                      {{ part.text }}
+                    }
+                  }
+                </span>
               </span>
             } @empty {
               <span class="segment">
