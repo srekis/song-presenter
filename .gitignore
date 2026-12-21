@@ -7,3 +7,7 @@ dist/
 coverage/
 *.tsbuildinfo
 dev-dist/
+
+# Firebase emulator
+*-debug.log
+.firebase/

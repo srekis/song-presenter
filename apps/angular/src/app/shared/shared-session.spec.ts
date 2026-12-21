@@ -1,0 +1,339 @@
+import { TestBed } from '@angular/core/testing';
+import { DraftStore, KeyValueStorage } from './drafts';
+import { FakeSharedStore } from './fake-store';
+import { SharedSession } from './shared-session';
+
+const LIB = 'libA';
+
+class MapStorage implements KeyValueStorage {
+  readonly map = new Map<string, string>();
+  get length(): number {
+    return this.map.size;
+  }
+  getItem(key: string): string | null {
+    return this.map.get(key) ?? null;
+  }
+  setItem(key: string, value: string): void {
+    this.map.set(key, value);
+  }
+  removeItem(key: string): void {
+    this.map.delete(key);
+  }
+  key(index: number): string | null {
+    return [...this.map.keys()][index] ?? null;
+  }
+}
+
+let counter = 0;
+function setup() {
+  const store = new FakeSharedStore();
+  const storage = new MapStorage();
+  const drafts = new DraftStore(storage);
+  store.docs.set(`libraries/${LIB}`, { name: 'Kapela' });
+  store.docs.set(`libraries/${LIB}/members/me`, { role: 'owner', displayName: 'Já' });
+  store.docs.set(`libraries/${LIB}/members/other`, { role: 'editor', displayName: 'Ona' });
+  const make = (uid = 'me') => {
+    const session = new SharedSession({
+      store,
+      libraryId: LIB,
+      initialName: 'Kapela',
+      uid,
+      displayName: 'Já',
+      drafts,
+      newId: () => `id${++counter}`,
+      location: () => ({ origin: 'https://x.test', base: '/app/' }),
+      now: () => 1_000,
+    });
+    session.start();
+    return session;
+  };
+  return { store, storage, drafts, make, session: make() };
+}
+
+/** Creates a song through the session and waits for the fake store to deliver it. */
+function seed(s: ReturnType<typeof setup>, source = '{title: Ave}\n[C]ahoj'): string {
+  return s.session.addSong(source);
+}
+
+const flush = () => new Promise((r) => setTimeout(r));
+
+describe('SharedSession songs', () => {
+  it('creates a song as version 1 and lists it', () => {
+    const s = setup();
+    const id = seed(s, '{title: Zora}\n{subtitle: Pepa}\n[G]x');
+    expect(s.session.entries().map((e) => [e.id, e.title, e.subtitle])).toEqual([
+      [id, 'Zora', 'Pepa'],
+    ]);
+    expect(s.store.songDoc(LIB, id)).toMatchObject({ version: 1, deleted: false, updatedBy: 'me' });
+    expect(s.session.name()).toBe('Kapela');
+    expect(s.session.role()).toBe('owner');
+  });
+
+  it('saves on top of the base version and records a revision, clearing the draft', async () => {
+    const s = setup();
+    const id = seed(s);
+    s.session.beginEdit(id);
+    s.session.setDraft(id, '{title: Ave}\n[D]nove');
+    expect(s.drafts.load(LIB, id)).toMatchObject({
+      source: '{title: Ave}\n[D]nove',
+      baseVersion: 1,
+      submitted: false,
+    });
+    s.session.saveSong(id, '{title: Ave}\n[D]nove');
+    await flush();
+    expect(s.store.songDoc(LIB, id)).toMatchObject({ version: 2, source: '{title: Ave}\n[D]nove' });
+    expect(s.store.docs.has(`libraries/${LIB}/songs/${id}/revisions/2`)).toBe(true);
+    expect(s.drafts.load(LIB, id)).toBeNull();
+    const revisions = await s.session.revisions(id);
+    expect(revisions.map((r) => r.version)).toEqual([2, 1]);
+  });
+
+  it('does not write when the text is unchanged', () => {
+    const s = setup();
+    const id = seed(s);
+    const before = s.store.commits.length;
+    s.session.saveSong(id, '{title: Ave}\n[C]ahoj');
+    expect(s.store.commits.length).toBe(before);
+  });
+
+  it('soft deletes to the trash as a new version and restores it', () => {
+    const s = setup();
+    const id = seed(s);
+    s.session.deleteSong(id);
+    expect(s.session.entries()).toEqual([]);
+    expect(s.session.trash().map((t) => t.id)).toEqual([id]);
+    expect(s.store.songDoc(LIB, id)).toMatchObject({ deleted: true, version: 2 });
+    s.session.restoreSong(id);
+    expect(s.session.entries().map((e) => e.id)).toEqual([id]);
+    expect(s.store.songDoc(LIB, id)).toMatchObject({ deleted: false, version: 3 });
+  });
+
+  it('shows saving and waiting-for-connection states from snapshot metadata', async () => {
+    const s = setup();
+    const id = seed(s);
+    expect(s.session.songSync(id)).toBe('saved');
+    s.store.goOffline();
+    s.session.saveSong(id, '{title: Ave}\n[E]offline');
+    expect(s.session.songSync(id)).toBe('offline');
+    expect(s.session.sync()).toBe('offline');
+    s.store.fromCache = false;
+    s.store.goOnline();
+    await flush();
+    expect(s.session.songSync(id)).toBe('saved');
+  });
+});
+
+describe('SharedSession conflicts', () => {
+  it('opens the conflict dialog on save when someone else saved meanwhile, without writing', () => {
+    const s = setup();
+    const id = seed(s);
+    s.session.beginEdit(id);
+    s.store.remoteEdit(LIB, id, '{title: Ave}\n[F]jejich', 'other');
+    const commits = s.store.commits.length;
+    s.session.saveSong(id, '{title: Ave}\n[A]moje');
+    expect(s.store.commits.length).toBe(commits);
+    expect(s.session.conflict()).toMatchObject({
+      songId: id,
+      mine: '{title: Ave}\n[A]moje',
+      baseVersion: 1,
+      origin: 'save',
+    });
+    expect(s.session.conflict()?.theirs.version).toBe(2);
+    expect(s.session.memberName('other')).toBe('Ona');
+  });
+
+  it('opens the conflict dialog as soon as the live snapshot moves past the edit base', () => {
+    const s = setup();
+    const id = seed(s);
+    s.session.beginEdit(id);
+    s.session.setDraft(id, '{title: Ave}\n[A]rozepsano');
+    expect(s.session.remoteAhead()).toBe(false);
+    s.store.remoteEdit(LIB, id, '{title: Ave}\n[F]jejich', 'other');
+    expect(s.session.remoteAhead()).toBe(true);
+    expect(s.session.conflict()).toMatchObject({
+      origin: 'live',
+      mine: '{title: Ave}\n[A]rozepsano',
+    });
+  });
+
+  it('keep mine saves on top of the latest remote version', async () => {
+    const s = setup();
+    const id = seed(s);
+    s.session.beginEdit(id);
+    s.store.remoteEdit(LIB, id, '{title: Ave}\n[F]jejich', 'other');
+    s.session.saveSong(id, '{title: Ave}\n[A]moje');
+    s.session.keepMine();
+    await flush();
+    expect(s.session.conflict()).toBeNull();
+    expect(s.store.songDoc(LIB, id)).toMatchObject({ version: 3, source: '{title: Ave}\n[A]moje' });
+    const revisions = await s.session.revisions(id);
+    expect(revisions.map((r) => [r.version, r.updatedBy])).toEqual([
+      [3, 'me'],
+      [2, 'other'],
+      [1, 'me'],
+    ]);
+  });
+
+  it('take theirs discards my text and the draft', async () => {
+    const s = setup();
+    const id = seed(s);
+    s.session.beginEdit(id);
+    s.session.setDraft(id, '{title: Ave}\n[A]moje');
+    s.store.remoteEdit(LIB, id, '{title: Ave}\n[F]jejich', 'other');
+    s.session.saveSong(id, '{title: Ave}\n[A]moje');
+    s.session.takeTheirs();
+    await flush();
+    expect(s.session.conflict()).toBeNull();
+    expect(s.drafts.load(LIB, id)).toBeNull();
+    expect(s.store.songDoc(LIB, id)).toMatchObject({
+      version: 2,
+      source: '{title: Ave}\n[F]jejich',
+    });
+  });
+
+  it('turns a write rejected by the server (stale base, snapshot lagging) into a conflict and keeps the draft', async () => {
+    const s = setup();
+    const id = seed(s);
+    s.session.beginEdit(id);
+    s.store.remoteEdit(LIB, id, '{title: Ave}\n[F]jejich', 'other', false);
+    s.session.saveSong(id, '{title: Ave}\n[A]moje');
+    await flush();
+    expect(s.store.songDoc(LIB, id)).toMatchObject({
+      version: 2,
+      source: '{title: Ave}\n[F]jejich',
+    });
+    expect(s.session.conflict()).toMatchObject({ mine: '{title: Ave}\n[A]moje', baseVersion: 1 });
+    expect(s.session.conflict()?.theirs.version).toBe(2);
+    expect(s.drafts.load(LIB, id)?.source).toBe('{title: Ave}\n[A]moje');
+  });
+
+  it('reports a rejected write without a newer remote version as an error and keeps the draft', async () => {
+    const s = setup();
+    const id = seed(s);
+    s.store.rejectNext = { code: 'permission-denied' };
+    s.session.saveSong(id, '{title: Ave}\n[A]moje');
+    await flush();
+    expect(s.session.conflict()).toBeNull();
+    expect(s.session.error()).toContain('Uložení písně se nezdařilo');
+    expect(s.drafts.load(LIB, id)).toMatchObject({
+      source: '{title: Ave}\n[A]moje',
+      submitted: true,
+    });
+  });
+
+  it('offers drafts that were never acknowledged as recovered conflicts in the next session', async () => {
+    const s = setup();
+    const id = seed(s);
+    s.drafts.save({
+      libraryId: LIB,
+      songId: id,
+      source: '{title: Ave}\n[B]ztracene',
+      baseVersion: 1,
+      submitted: true,
+    });
+    s.drafts.save({ libraryId: LIB, songId: 'gone', source: 'x', baseVersion: 1, submitted: true });
+    s.drafts.save({
+      libraryId: LIB,
+      songId: id + 'same',
+      source: 'y',
+      baseVersion: 1,
+      submitted: true,
+    });
+    s.session.stop();
+    const next = s.make();
+    await flush();
+    expect(next.recovered().map((c) => [c.songId, c.mine, c.origin])).toEqual([
+      [id, '{title: Ave}\n[B]ztracene', 'recovered'],
+    ]);
+    expect(s.drafts.load(LIB, 'gone')).toBeNull();
+    next.openRecovered(id);
+    expect(next.conflict()?.songId).toBe(id);
+    next.takeTheirs();
+    expect(next.recovered()).toEqual([]);
+    expect(s.drafts.load(LIB, id)).toBeNull();
+  });
+
+  it('drops drafts whose text already reached the server', async () => {
+    const s = setup();
+    const id = seed(s);
+    s.drafts.save({
+      libraryId: LIB,
+      songId: id,
+      source: '{title: Ave}\n[C]ahoj',
+      baseVersion: 1,
+      submitted: true,
+    });
+    s.session.stop();
+    const next = s.make();
+    await flush();
+    expect(next.recovered()).toEqual([]);
+    expect(s.drafts.load(LIB, id)).toBeNull();
+  });
+});
+
+describe('SharedSession playlists, invites, members, upload', () => {
+  it('creates, updates and soft deletes playlists with growing versions', () => {
+    const s = setup();
+    const song = seed(s);
+    const id = s.session.createPlaylist(' Mše ') as string;
+    expect(s.session.playlists()).toEqual([{ id, name: 'Mše', songIds: [] }]);
+    s.session.savePlaylist({ id, name: 'Mše 2', songIds: [song] });
+    expect(s.session.playlists()).toEqual([{ id, name: 'Mše 2', songIds: [song] }]);
+    s.session.deletePlaylist(id);
+    expect(s.session.playlists()).toEqual([]);
+    expect(s.store.docs.get(`libraries/${LIB}/playlists/${id}`)).toMatchObject({
+      version: 3,
+      deleted: true,
+    });
+  });
+
+  it('refuses a blank playlist name with an error message', () => {
+    const s = setup();
+    expect(s.session.createPlaylist('  ')).toBeNull();
+    expect(s.session.error()).toContain('Název playlistu');
+  });
+
+  it('creates an invite with a link valid for 7 days and revokes it', async () => {
+    const s = setup();
+    const invite = await s.session.createInvite();
+    expect(invite.link).toBe(`https://x.test/app/#/join/${invite.code}`);
+    expect(invite.expiresAtMs).toBe(1_000 + 7 * 86_400_000);
+    expect(s.store.docs.get(`invites/${invite.code}`)).toMatchObject({
+      libraryId: LIB,
+      createdBy: 'me',
+    });
+    expect(s.session.invites()).toHaveLength(1);
+    await s.session.revokeInvite(invite.code);
+    expect(s.store.docs.has(`invites/${invite.code}`)).toBe(false);
+    expect(s.session.invites()).toEqual([]);
+  });
+
+  it('removes a member with their mirror, and a member can leave', async () => {
+    const s = setup();
+    s.store.docs.set('users/other/memberships/libA', { libraryId: LIB });
+    await s.session.removeMember('other');
+    expect(s.store.docs.has(`libraries/${LIB}/members/other`)).toBe(false);
+    expect(s.store.docs.has('users/other/memberships/libA')).toBe(false);
+    s.store.docs.set('users/me/memberships/libA', { libraryId: LIB });
+    await s.session.leave();
+    expect(s.store.docs.has('users/me/memberships/libA')).toBe(false);
+  });
+
+  it('uploads local songs in batches of 200 songs, skipping duplicates', async () => {
+    const s = setup();
+    seed(s, '{title: Stara}\n[C]a');
+    const local = Array.from({ length: 450 }, (_, i) => ({
+      title: `P${i}`,
+      source: `{title: P${i}}\n[C]${i}`,
+    }));
+    local.push({ title: 'Stara', source: '{title: Stara}\n[C]a' });
+    const before = s.store.commits.length;
+    const result = await s.session.uploadSongs(local);
+    expect(result).toEqual({ uploaded: 450, skipped: 1 });
+    const batches = s.store.commits.slice(before).map((b) => b.length);
+    expect(batches).toEqual([400, 400, 100]);
+    expect(s.session.entries()).toHaveLength(451);
+  });
+});
+
+afterEach(() => TestBed.resetTestingModule());

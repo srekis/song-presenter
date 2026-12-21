@@ -1,0 +1,313 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// libraries/{libraryId}
+//   name: string (1..100), ownerUid: string (immutable), createdAt: timestamp (immutable)
+// libraries/{libraryId}/members/{uid}
+//   role: 'owner' | 'editor', displayName: string (<=100), joinedAt: timestamp,
+//   inviteCode?: string (only on self-join)
+// libraries/{libraryId}/songs/{songId}
+//   source: string (<=100000), title: string (<=200), subtitle?: string (<=200),
+//   version: int, updatedAt: timestamp, updatedBy: uid, deleted: bool
+// libraries/{libraryId}/songs/{songId}/revisions/{revisionId}   (revisionId == string(version))
+//   source: string (<=100000), version: int, updatedAt: timestamp, updatedBy: uid
+// libraries/{libraryId}/playlists/{playlistId}
+//   name: string (<=100), songIds: list (<=500, total joined length bounded; element types are not enforceable), version: int,
+//   updatedAt: timestamp, updatedBy: uid, deleted: bool
+// invites/{code}                    (code: unguessable id, >= 20 chars)
+//   libraryId: string, createdBy: uid, expiresAt: timestamp (<= 30 days ahead)
+// users/{uid}/memberships/{libraryId}   (mirror of membership, readable only by the user)
+//   libraryId: string, name: string (<=100), role: 'owner' | 'editor'
+//
+// Membership == existing libraries/{id}/members/{uid} document.
+// There are no Cloud Functions: multi-document invariants are enforced with
+// getAfter()/existsAfter(), so the client must write related documents in ONE batch.
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function memberPath(libraryId, uid) {
+      return /databases/$(database)/documents/libraries/$(libraryId)/members/$(uid);
+    }
+
+    function membershipPath(uid, libraryId) {
+      return /databases/$(database)/documents/users/$(uid)/memberships/$(libraryId);
+    }
+
+    function isMember(libraryId) {
+      return isAuthenticated() && exists(memberPath(libraryId, request.auth.uid));
+    }
+
+    function isLibraryOwner(libraryId) {
+      return isMember(libraryId) &&
+        get(memberPath(libraryId, request.auth.uid)).data.role == 'owner';
+    }
+
+    function hasOnlyKeys(data, allowed) {
+      return data.keys().hasOnly(allowed);
+    }
+
+    function isString(value, minLen, maxLen) {
+      return value is string && value.size() >= minLen && value.size() <= maxLen;
+    }
+
+    function isOptionalString(data, field, maxLen) {
+      return !(field in data) || isString(data[field], 0, maxLen);
+    }
+
+    // ===============================================================
+    // Domain Validators (used in BOTH create and update)
+    // ===============================================================
+
+    function isValidLibrary(data) {
+      return hasOnlyKeys(data, ['name', 'ownerUid', 'createdAt']) &&
+        data.keys().hasAll(['name', 'ownerUid', 'createdAt']) &&
+        isString(data.name, 1, 100) &&
+        data.ownerUid is string &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidMember(data) {
+      return hasOnlyKeys(data, ['role', 'displayName', 'joinedAt', 'inviteCode']) &&
+        data.keys().hasAll(['role', 'displayName', 'joinedAt']) &&
+        data.role in ['owner', 'editor'] &&
+        isString(data.displayName, 0, 100) &&
+        data.joinedAt is timestamp &&
+        (!('inviteCode' in data) || isString(data.inviteCode, 20, 128));
+    }
+
+    function isValidMembership(data) {
+      return hasOnlyKeys(data, ['libraryId', 'name', 'role']) &&
+        data.keys().hasAll(['libraryId', 'name', 'role']) &&
+        data.libraryId is string &&
+        isString(data.name, 0, 100) &&
+        data.role in ['owner', 'editor'];
+    }
+
+    function isValidInvite(data) {
+      return hasOnlyKeys(data, ['libraryId', 'createdBy', 'expiresAt']) &&
+        data.keys().hasAll(['libraryId', 'createdBy', 'expiresAt']) &&
+        data.libraryId is string &&
+        data.createdBy is string &&
+        data.expiresAt is timestamp;
+    }
+
+    // Common write metadata for versioned documents (songs, revisions, playlists).
+    function hasValidStamp(data) {
+      return data.version is int &&
+        data.updatedAt is timestamp && data.updatedAt == request.time &&
+        data.updatedBy == request.auth.uid;
+    }
+
+    function isValidSong(data) {
+      return hasOnlyKeys(data, ['source', 'title', 'subtitle', 'version', 'updatedAt', 'updatedBy', 'deleted']) &&
+        data.keys().hasAll(['source', 'title', 'version', 'updatedAt', 'updatedBy', 'deleted']) &&
+        isString(data.source, 0, 100000) &&
+        isString(data.title, 0, 200) &&
+        isOptionalString(data, 'subtitle', 200) &&
+        data.deleted is bool &&
+        hasValidStamp(data);
+    }
+
+    function isValidRevision(data) {
+      return hasOnlyKeys(data, ['source', 'version', 'updatedAt', 'updatedBy']) &&
+        data.keys().hasAll(['source', 'version', 'updatedAt', 'updatedBy']) &&
+        isString(data.source, 0, 100000) &&
+        hasValidStamp(data);
+    }
+
+    function isValidPlaylist(data) {
+      // join() fails (=> deny) unless every element is a string; it also bounds total element size.
+      return hasOnlyKeys(data, ['name', 'songIds', 'version', 'updatedAt', 'updatedBy', 'deleted']) &&
+        data.keys().hasAll(['name', 'songIds', 'version', 'updatedAt', 'updatedBy', 'deleted']) &&
+        isString(data.name, 0, 100) &&
+        data.songIds is list && data.songIds.size() <= 500 &&
+        data.songIds.join(',').size() <= 30000 &&
+        data.deleted is bool &&
+        hasValidStamp(data);
+    }
+
+    // The revision document that must be written in the same batch as a song version.
+    function revisionAfter(libraryId, songId, version) {
+      return /databases/$(database)/documents/libraries/$(libraryId)/songs/$(songId)/revisions/$(string(version));
+    }
+
+    function songHasMatchingRevision(libraryId, songId, data) {
+      let rev = revisionAfter(libraryId, songId, data.version);
+      return existsAfter(rev) &&
+        getAfter(rev).data.source == data.source &&
+        getAfter(rev).data.version == data.version;
+    }
+
+    // ===============================================================
+    // libraries
+    // ===============================================================
+
+    match /libraries/{libraryId} {
+      allow read: if isMember(libraryId);
+
+      // Creator becomes owner: member doc and membership mirror must be in the same batch.
+      allow create: if isAuthenticated() &&
+        isValidLibrary(request.resource.data) &&
+        request.resource.data.ownerUid == request.auth.uid &&
+        request.resource.data.createdAt == request.time &&
+        existsAfter(memberPath(libraryId, request.auth.uid)) &&
+        getAfter(memberPath(libraryId, request.auth.uid)).data.role == 'owner' &&
+        existsAfter(membershipPath(request.auth.uid, libraryId)) &&
+        getAfter(membershipPath(request.auth.uid, libraryId)).data.role == 'owner';
+
+      // Only the owner, only the name.
+      allow update: if isLibraryOwner(libraryId) &&
+        isValidLibrary(request.resource.data) &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name']);
+
+      allow delete: if false;
+
+      match /members/{uid} {
+        allow read: if isMember(libraryId);
+
+        allow create: if isAuthenticated() && uid == request.auth.uid &&
+          isValidMember(request.resource.data) &&
+          request.resource.data.joinedAt == request.time &&
+          (isOwnerBootstrap(libraryId) || isValidSelfJoin(libraryId));
+
+        // No updates (role changes are not possible).
+        allow update: if false;
+
+        // Owner removes another member, or an editor leaves.
+        allow delete: if isAuthenticated() &&
+          ((isLibraryOwner(libraryId) && uid != request.auth.uid && resource.data.role != 'owner') ||
+           (uid == request.auth.uid && resource.data.role == 'editor'));
+      }
+
+      match /songs/{songId} {
+        allow read: if isMember(libraryId);
+
+        allow create: if isMember(libraryId) &&
+          isValidSong(request.resource.data) &&
+          request.resource.data.version == 1 &&
+          request.resource.data.deleted == false &&
+          songHasMatchingRevision(libraryId, songId, request.resource.data);
+
+        allow update: if isMember(libraryId) &&
+          isValidSong(request.resource.data) &&
+          request.resource.data.version == resource.data.version + 1 &&
+          songHasMatchingRevision(libraryId, songId, request.resource.data);
+
+        allow delete: if false;
+
+        match /revisions/{revisionId} {
+          allow read: if isMember(libraryId);
+
+          // Immutable history; must belong to the song version written in the same batch.
+          allow create: if isMember(libraryId) &&
+            isValidRevision(request.resource.data) &&
+            revisionId == string(request.resource.data.version) &&
+            existsAfter(/databases/$(database)/documents/libraries/$(libraryId)/songs/$(songId)) &&
+            getAfter(/databases/$(database)/documents/libraries/$(libraryId)/songs/$(songId)).data.version == request.resource.data.version &&
+            getAfter(/databases/$(database)/documents/libraries/$(libraryId)/songs/$(songId)).data.source == request.resource.data.source;
+
+          allow update, delete: if false;
+        }
+      }
+
+      match /playlists/{playlistId} {
+        allow read: if isMember(libraryId);
+
+        allow create: if isMember(libraryId) &&
+          isValidPlaylist(request.resource.data) &&
+          request.resource.data.version == 1 &&
+          request.resource.data.deleted == false;
+
+        allow update: if isMember(libraryId) &&
+          isValidPlaylist(request.resource.data) &&
+          request.resource.data.version == resource.data.version + 1;
+
+        allow delete: if false;
+      }
+    }
+
+    // The library is being created in this very batch by this user.
+    function isOwnerBootstrap(libraryId) {
+      return request.resource.data.role == 'owner' &&
+        !('inviteCode' in request.resource.data) &&
+        !exists(/databases/$(database)/documents/libraries/$(libraryId)) &&
+        existsAfter(/databases/$(database)/documents/libraries/$(libraryId)) &&
+        getAfter(/databases/$(database)/documents/libraries/$(libraryId)).data.ownerUid == request.auth.uid &&
+        existsAfter(membershipPath(request.auth.uid, libraryId)) &&
+        getAfter(membershipPath(request.auth.uid, libraryId)).data.role == 'owner';
+    }
+
+    // Joining as editor with a valid, unexpired invite for this library; mirror in the same batch.
+    function isValidSelfJoin(libraryId) {
+      return request.resource.data.role == 'editor' &&
+        'inviteCode' in request.resource.data &&
+        exists(/databases/$(database)/documents/libraries/$(libraryId)) &&
+        get(/databases/$(database)/documents/invites/$(request.resource.data.inviteCode)).data.libraryId == libraryId &&
+        get(/databases/$(database)/documents/invites/$(request.resource.data.inviteCode)).data.expiresAt > request.time &&
+        existsAfter(membershipPath(request.auth.uid, libraryId)) &&
+        getAfter(membershipPath(request.auth.uid, libraryId)).data.role == 'editor';
+    }
+
+    // ===============================================================
+    // invites: single get for signed-in users (unguessable code), no list.
+    // ===============================================================
+
+    match /invites/{code} {
+      allow get: if isAuthenticated();
+      allow list: if false;
+
+      allow create: if isAuthenticated() &&
+        isString(code, 20, 128) &&
+        isValidInvite(request.resource.data) &&
+        isLibraryOwner(request.resource.data.libraryId) &&
+        request.resource.data.createdBy == request.auth.uid &&
+        request.resource.data.expiresAt > request.time &&
+        request.resource.data.expiresAt <= request.time + duration.value(30, 'd');
+
+      allow update: if false;
+
+      allow delete: if isLibraryOwner(resource.data.libraryId);
+    }
+
+    // ===============================================================
+    // users/{uid}/memberships/{libraryId}: mirror of library membership
+    // ===============================================================
+
+    match /users/{uid}/memberships/{libraryId} {
+      allow read: if isAuthenticated() && uid == request.auth.uid;
+
+      // Only together with the matching member document (same batch).
+      allow create: if isAuthenticated() && uid == request.auth.uid &&
+        isValidMembership(request.resource.data) &&
+        request.resource.data.libraryId == libraryId &&
+        existsAfter(memberPath(libraryId, uid)) &&
+        getAfter(memberPath(libraryId, uid)).data.role == request.resource.data.role;
+
+      // Library owner renames the mirrored name only.
+      allow update: if isLibraryOwner(libraryId) &&
+        isValidMembership(request.resource.data) &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name']);
+
+      // The user (editor) leaving, or the owner removing someone else; member doc must be gone.
+      allow delete: if isAuthenticated() &&
+        !existsAfter(memberPath(libraryId, uid)) &&
+        ((uid == request.auth.uid && resource.data.role == 'editor') ||
+         (uid != request.auth.uid && isLibraryOwner(libraryId)));
+    }
+
+    // Everything else is denied by default.
+  }
+}

@@ -46,6 +46,9 @@
     >
       Nezhasínat
     </button>
+    } @if (library.session()) {
+    <span class="sync" role="status">{{ syncLabel() }}</span>
+    <button type="button" (click)="historyOpen.set(true)">Historie</button>
     }
     <button type="button" (click)="edit.emit()">Upravit</button>
     <button type="button" (click)="exportSong.emit()">Exportovat</button>
@@ -84,3 +87,11 @@
     [uppercase]="uppercase()"
   />
 </div>
+@if (historyOpen() && library.session(); as session) {
+<app-history-dialog
+  [session]="session"
+  [songId]="song().id"
+  (restore)="restoreRevision($event)"
+  (closed)="historyOpen.set(false)"
+/>
+}

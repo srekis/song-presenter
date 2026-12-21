@@ -22,7 +22,7 @@
 }
 <main>
   @if (library.selected(); as song) { @if (editing()) {
-  <app-song-editor [song]="song" (save)="save(song.id, $event)" (discard)="editing.set(false)" />
+  <app-song-editor [song]="song" (save)="save(song.id, $event)" (discard)="discardEdit(song.id)" />
   } @else {
   <app-song-view [song]="song" (edit)="editing.set(true)" (exportSong)="exportSong(song)" />
   } } @else {
@@ -32,6 +32,12 @@
   </p>
   }
 </main>
+@if (library.session(); as session) { @if (sharing.sharingOpen()) {
+<app-sharing-dialog />
+}
+<app-conflict-dialog [session]="session" (resolved)="editing.set(false)" />
+}
+<app-join-dialog />
 @if (dragging()) {
 <div class="drop">Pusťte soubory .spt pro import</div>
 }

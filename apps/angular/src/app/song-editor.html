@@ -1,7 +1,9 @@
 <header class="toolbar">
   <button type="button" class="primary" (click)="save.emit(source())">Uložit</button>
   <button type="button" (click)="discard.emit()">Zrušit</button>
-  @if (dirty()) {
+  @if (remoteAhead()) {
+  <span class="hint" role="alert">Někdo píseň mezitím změnil – při uložení vyřešíte konflikt.</span>
+  } @if (dirty()) {
   <span class="hint">Neuložené změny</span>
   }
 </header>

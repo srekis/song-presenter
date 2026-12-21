@@ -1,6 +1,6 @@
 # ADR 0002: Data sync via user's cloud storage
 
-Status: Accepted
+Status: Superseded by [ADR 0004](0004-shared-library-firestore.md)
 Date: 2026-12-21
 
 ## Context

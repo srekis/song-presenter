@@ -1,5 +1,10 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { AuthService } from './auth';
+import { ConflictDialog } from './conflict-dialog';
+import { JoinDialog } from './join-dialog';
 import { Library } from './library';
+import { Sharing } from './sharing';
+import { SharingDialog } from './sharing-dialog';
 import { SongEditor } from './song-editor';
 import { SongEntry } from './models';
 import { exportFileName } from './song-utils';
@@ -9,7 +14,7 @@ import { Sidebar } from './sidebar';
 @Component({
   selector: 'app-root',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Sidebar, SongView, SongEditor],
+  imports: [Sidebar, SongView, SongEditor, ConflictDialog, JoinDialog, SharingDialog],
   templateUrl: './app.html',
   styleUrl: './app.css',
   host: {
@@ -20,11 +25,14 @@ import { Sidebar } from './sidebar';
 })
 export class App {
   protected readonly library = inject(Library);
+  protected readonly sharing = inject(Sharing);
   protected readonly drawerOpen = signal(false);
   protected readonly editing = signal(false);
   protected readonly dragging = signal(false);
 
   constructor() {
+    inject(AuthService).start();
+    this.sharing.init();
     void this.library.load();
   }
 
@@ -37,6 +45,12 @@ export class App {
 
   protected async save(id: string, source: string): Promise<void> {
     await this.library.saveSong(id, source);
+    // A conflict keeps the editor open so the text is not lost while the user decides.
+    if (!this.library.session()?.conflict()) this.editing.set(false);
+  }
+
+  protected discardEdit(id: string): void {
+    this.library.session()?.discardDraft(id);
     this.editing.set(false);
   }
 

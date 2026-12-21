@@ -37,7 +37,7 @@ TRALALA TRALALA
 2. Playlists: create and manage playlists of songs.
 3. Presentation of the selected song (lyrics with chords).
 4. Editing of the selected song.
-5. Sync of songs and playlists between devices via the user's cloud storage (Google Drive, Dropbox), see ADR 0002.
+5. Shared library for a closed group: invited members edit any song and see changes immediately, with history and offline support (Firebase Firestore, see ADR 0004; supersedes ADR 0002).
 
 ## Target platforms
 iOS, Android, Windows, Linux, delivered as an installable PWA (see ADR 0001).
@@ -49,6 +49,6 @@ iOS, Android, Windows, Linux, delivered as an installable PWA (see ADR 0001).
 ## Open questions
 - Technology: PWA on GitHub Pages (ADR 0001), Angular (ADR 0003).
 - Further `.spt` directives (key, capo, tempo, links such as a YouTube URL), rendering of repeat markers.
-- Sync: see ADR 0002 (cloud storage via Google Drive / Dropbox); first provider: Google Drive, hidden app folder.
-- Playlist storage: IndexedDB locally, `playlists.json` in the cloud.
+- Sharing: see ADR 0004 (Firestore, closed group by invitation).
+- Playlists are shared within the library (Firestore) and stored locally in IndexedDB when not signed in.
 - Presentation features (transposition, font size, auto-scroll, fullscreen).

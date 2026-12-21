@@ -15,7 +15,9 @@ import {
 } from '@angular/core';
 import { parseSpt, transposeSong, type FitResult } from '@song-presenter/core';
 import { FIT_ENVIRONMENT, FitPreference, observeResize, runFit } from './fit-layout';
+import { HistoryDialog } from './history-dialog';
 import { Library } from './library';
+import { SYNC_LABELS } from './shared/conflict';
 import { SongEntry } from './models';
 import { Screen } from './screen';
 import { isEditableTarget, keyDirection, neighbourId } from './song-navigation';
@@ -30,7 +32,7 @@ const MAX_FONT = 40;
 @Component({
   selector: 'app-song-view',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [SongLines],
+  imports: [SongLines, HistoryDialog],
   templateUrl: './song-view.html',
   styleUrl: './song-view.css',
   host: { '(document:keydown)': 'onKeydown($event)' },
@@ -104,6 +106,17 @@ export class SongView {
     const n = this.semitones();
     return n > 0 ? `+${n}` : `${n}`;
   });
+
+  protected readonly historyOpen = signal(false);
+  protected readonly syncLabel = computed(() => {
+    const session = this.library.session();
+    return session ? SYNC_LABELS[session.songSync(this.song().id)] : '';
+  });
+
+  protected restoreRevision(source: string): void {
+    this.historyOpen.set(false);
+    void this.library.saveSong(this.song().id, source);
+  }
 
   protected readonly otherPlaylists = computed(() =>
     this.library.playlists().filter((p) => !p.songIds.includes(this.song().id)),
@@ -180,7 +193,11 @@ export class SongView {
   }
 
   protected remove(): void {
-    const label = this.song().demo ? 'Skrýt ukázkovou píseň' : 'Smazat píseň';
+    const label = this.song().demo
+      ? 'Skrýt ukázkovou píseň'
+      : this.library.session()
+        ? 'Smazat píseň (půjde obnovit z koše)'
+        : 'Smazat píseň';
     if (confirm(`${label} „${this.song().title}“?`)) void this.library.deleteSong(this.song().id);
   }
 }

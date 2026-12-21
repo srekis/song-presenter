@@ -8,11 +8,13 @@ import {
   output,
 } from '@angular/core';
 import { Library } from './library';
+import { LibraryBar } from './library-bar';
 
 /** Left panel: search, playlist selector/management and the song list. */
 @Component({
   selector: 'app-sidebar',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [LibraryBar],
   templateUrl: './sidebar.html',
   styleUrl: './sidebar.css',
 })

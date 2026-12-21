@@ -2,6 +2,7 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { DEMO_SONGS } from './demo-songs';
 import { Playlist, StoredSong } from './models';
 import * as pl from './playlist';
+import { SharedSession } from './shared/shared-session';
 import { SongStorage } from './storage';
 import {
   DEFAULT_TITLE,
@@ -28,13 +29,22 @@ export class Library {
   private readonly demos = inject(DEMO_SONGS);
   private readonly stored = signal<StoredSong[]>([]);
 
-  readonly playlists = signal<Playlist[]>([]);
+  private readonly localPlaylists = signal<Playlist[]>([]);
+  /** The active shared library, or null for the local one. */
+  readonly session = signal<SharedSession | null>(null);
+  /** A shared library was chosen but is not connected yet; shown as loading instead of local songs. */
+  readonly connecting = signal(false);
   readonly query = signal('');
   readonly activePlaylistId = signal<string | null>(null);
   readonly selectedId = signal<string | null>(null);
   readonly loaded = signal(false);
 
-  readonly songs = computed(() => mergeSongs(this.demos, this.stored()));
+  readonly playlists = computed(() => this.session()?.playlists() ?? this.localPlaylists());
+  readonly songs = computed(() => {
+    const session = this.session();
+    if (session) return session.entries();
+    return this.connecting() ? [] : mergeSongs(this.demos, this.stored());
+  });
   readonly activePlaylist = computed(() =>
     this.playlists().find((p) => p.id === this.activePlaylistId()),
   );
@@ -42,7 +52,13 @@ export class Library {
     visibleSongs(this.songs(), this.activePlaylist(), this.query()),
   );
   readonly selected = computed(() => this.songs().find((s) => s.id === this.selectedId()));
-  readonly hasHiddenDemos = computed(() => this.stored().some((s) => this.isDemo(s.id)));
+  readonly hasHiddenDemos = computed(
+    () => !this.session() && this.stored().some((s) => this.isDemo(s.id)),
+  );
+  /** User songs of the local library (for uploading into a shared one). */
+  readonly localUserSongs = computed(() =>
+    this.stored().filter((s) => !s.hidden && !this.isDemo(s.id)),
+  );
 
   async load(): Promise<void> {
     const [songs, playlists] = await Promise.all([
@@ -50,7 +66,7 @@ export class Library {
       this.storage.getAll<Playlist>('playlists'),
     ]);
     this.stored.set(songs);
-    this.playlists.set(playlists.sort((a, b) => a.name.localeCompare(b.name, 'cs')));
+    this.localPlaylists.set(playlists.sort((a, b) => a.name.localeCompare(b.name, 'cs')));
     this.loaded.set(true);
   }
 
@@ -58,8 +74,20 @@ export class Library {
     this.selectedId.set(id);
   }
 
+  /** Switches between the local library (null) and a shared one. */
+  useSession(session: SharedSession | null): void {
+    this.session()?.stop();
+    this.session.set(session);
+    this.connecting.set(false);
+    this.selectedId.set(null);
+    this.activePlaylistId.set(null);
+    this.query.set('');
+  }
+
   /** Adds a user song; its title comes from the source's `{title:}`, else `fallbackTitle`. */
   async addSong(source = NEW_SONG_SOURCE, fallbackTitle = ''): Promise<string> {
+    const session = this.session();
+    if (session) return session.addSong(source, fallbackTitle);
     const id = newId();
     await this.putSong({ id, title: describeSong(source, fallbackTitle).title, source });
     return id;
@@ -67,12 +95,23 @@ export class Library {
 
   /** Saves edited source; for a demo song this stores an override. */
   async saveSong(id: string, source: string): Promise<void> {
+    const session = this.session();
+    if (session) {
+      session.saveSong(id, source);
+      return;
+    }
     const previous = this.songs().find((s) => s.id === id)?.title ?? DEFAULT_TITLE;
     await this.putSong({ id, title: describeSong(source, previous).title, source });
   }
 
   /** Deletes a user song; a demo song is hidden instead. */
   async deleteSong(id: string): Promise<void> {
+    const session = this.session();
+    if (session) {
+      session.deleteSong(id);
+      if (this.selectedId() === id) this.selectedId.set(null);
+      return;
+    }
     if (this.isDemo(id)) {
       await this.putSong({ id, title: '', source: '', hidden: true });
     } else {
@@ -106,6 +145,12 @@ export class Library {
   async createPlaylist(name: string): Promise<void> {
     const trimmed = name.trim();
     if (!trimmed) return;
+    const session = this.session();
+    if (session) {
+      const id = session.createPlaylist(trimmed);
+      if (id) this.activePlaylistId.set(id);
+      return;
+    }
     const playlist: Playlist = { id: newId(), name: trimmed, songIds: [] };
     await this.putPlaylist(playlist);
     this.activePlaylistId.set(playlist.id);
@@ -116,8 +161,12 @@ export class Library {
   }
 
   async deletePlaylist(id: string): Promise<void> {
-    this.playlists.update((list) => list.filter((p) => p.id !== id));
-    await this.storage.remove('playlists', id);
+    const session = this.session();
+    if (session) session.deletePlaylist(id);
+    else {
+      this.localPlaylists.update((list) => list.filter((p) => p.id !== id));
+      await this.storage.remove('playlists', id);
+    }
     if (this.activePlaylistId() === id) this.activePlaylistId.set(null);
   }
 
@@ -146,11 +195,14 @@ export class Library {
     const current = this.playlists().find((p) => p.id === id);
     if (!current) return;
     const next = change(current);
-    if (next !== current) await this.putPlaylist(next);
+    if (next === current) return;
+    const session = this.session();
+    if (session) session.savePlaylist(next);
+    else await this.putPlaylist(next);
   }
 
   private async putPlaylist(playlist: Playlist): Promise<void> {
-    this.playlists.update((list) => upsert(list, playlist));
+    this.localPlaylists.update((list) => upsert(list, playlist));
     await this.storage.put('playlists', playlist);
   }
 }

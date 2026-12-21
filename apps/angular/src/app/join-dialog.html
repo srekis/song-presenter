@@ -1,0 +1,33 @@
+@if (sharing.join(); as state) {
+<div class="modal-backdrop">
+  <div class="modal" role="dialog" aria-modal="true" aria-label="Pozvánka do knihovny">
+    <h2>Pozvánka do sdílené knihovny</h2>
+    @switch (state.phase) { @case ('needs-signin') {
+    <p>Pro připojení do sdílené knihovny se nejprve přihlaste přes Google.</p>
+    @if (auth.error(); as message) {
+    <p class="error" role="alert">{{ message }}</p>
+    }
+    <div class="actions">
+      <button type="button" class="primary" (click)="auth.signIn()" [disabled]="auth.busy()">
+        Přihlásit se přes Google
+      </button>
+      <button type="button" (click)="sharing.cancelJoin()">Zrušit</button>
+    </div>
+    } @case ('confirm') {
+    <p>Připojit se do sdílené knihovny {{ shortId(state.libraryId ?? '') }}…?</p>
+    <p class="muted">Staňte se editorem a budete moci upravovat všechny písně v knihovně.</p>
+    <div class="actions">
+      <button type="button" class="primary" (click)="sharing.confirmJoin()">Připojit se</button>
+      <button type="button" (click)="sharing.cancelJoin()">Zrušit</button>
+    </div>
+    } @case ('error') {
+    <p class="error" role="alert">{{ state.message }}</p>
+    <div class="actions">
+      <button type="button" (click)="sharing.cancelJoin()">Zavřít</button>
+    </div>
+    } @default {
+    <p class="muted" role="status">Načítání…</p>
+    } }
+  </div>
+</div>
+}

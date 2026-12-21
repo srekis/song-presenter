@@ -1,0 +1,50 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  inject,
+  input,
+  OnInit,
+  output,
+  signal,
+} from '@angular/core';
+import { RemoteRevision } from './shared/shared-store';
+import { SharedSession } from './shared/shared-session';
+
+/** Revisions of a shared song: preview and restore (a restore is a new save). */
+@Component({
+  selector: 'app-history-dialog',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './history-dialog.html',
+})
+export class HistoryDialog implements OnInit {
+  readonly session = input.required<SharedSession>();
+  readonly songId = input.required<string>();
+  readonly restore = output<string>();
+  readonly closed = output<void>();
+
+  protected readonly revisions = signal<RemoteRevision[] | null>(null);
+  protected readonly failed = signal(false);
+  protected readonly selected = signal<RemoteRevision | null>(null);
+  private readonly destroyed = inject(DestroyRef);
+
+  ngOnInit(): void {
+    let alive = true;
+    this.destroyed.onDestroy(() => (alive = false));
+    this.session()
+      .revisions(this.songId())
+      .then(
+        (list) => {
+          if (!alive) return;
+          const sorted = [...list].sort((a, b) => b.version - a.version);
+          this.revisions.set(sorted);
+          this.selected.set(sorted[0] ?? null);
+        },
+        () => alive && this.failed.set(true),
+      );
+  }
+
+  protected date(ms: number | null): string {
+    return ms === null ? 'právě teď' : new Date(ms).toLocaleString('cs-CZ');
+  }
+}

@@ -1,0 +1,42 @@
+<div class="modal-backdrop" (click)="closed.emit()">
+  <div
+    class="modal"
+    role="dialog"
+    aria-modal="true"
+    aria-label="Historie písně"
+    (click)="$event.stopPropagation()"
+  >
+    <h2>Historie</h2>
+    @if (failed()) {
+    <p class="error" role="alert">Historii se nepodařilo načíst (jste offline?).</p>
+    } @else if (!revisions()) {
+    <p class="muted">Načítání…</p>
+    } @else {
+    <ul>
+      @for (rev of revisions(); track rev.version) {
+      <li>
+        <button
+          type="button"
+          class="grow"
+          [attr.aria-pressed]="selected() === rev"
+          (click)="selected.set(rev)"
+        >
+          verze {{ rev.version }} · {{ session().memberName(rev.updatedBy) }} · {{
+          date(rev.updatedAtMs) }}
+        </button>
+      </li>
+      } @empty {
+      <li class="muted">Žádné verze.</li>
+      }
+    </ul>
+    @if (selected(); as rev) {
+    <pre class="diff" aria-label="Náhled verze">{{ rev.source }}</pre>
+    <div class="actions">
+      <button type="button" class="primary" (click)="restore.emit(rev.source)">Obnovit</button>
+    </div>
+    } }
+    <div class="actions">
+      <button type="button" (click)="closed.emit()">Zavřít</button>
+    </div>
+  </div>
+</div>
