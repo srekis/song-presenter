@@ -55,7 +55,12 @@ export interface SessionDeps {
   /** Origin and base path used to build invite links. */
   location: () => { origin: string; base: string };
   now?: () => number;
+  /** How long an upload batch may wait for the server before it is reported as queued. */
+  ackTimeoutMs?: number;
 }
+
+/** Without a server acknowledgement Firestore keeps the write queued; do not make the user wait forever. */
+export const DEFAULT_ACK_TIMEOUT_MS = 15000;
 
 function messageOf(error: unknown): string {
   if (error instanceof PlanError) return error.message;
@@ -63,6 +68,15 @@ function messageOf(error: unknown): string {
   if (code.includes('permission-denied')) return 'Na tuto akci nemáte oprávnění.';
   if (code.includes('unavailable')) return 'Není připojení k serveru.';
   return 'Operace se nezdařila.';
+}
+
+function uploadMessageOf(error: unknown): string {
+  const code = (error as { code?: string } | null)?.code ?? '';
+  if (code.includes('permission-denied')) {
+    return 'Nemáte oprávnění zapisovat do této knihovny (zkontrolujte členství a pravidla Firestoru).';
+  }
+  if (code.includes('unavailable')) return messageOf(error);
+  return error instanceof Error && error.message ? error.message : messageOf(error);
 }
 
 /** State and operations of the active shared library: realtime data, saves, conflicts, members. */
@@ -407,10 +421,10 @@ export class SharedSession {
 
   // --- playlists -----------------------------------------------------------
 
-  createPlaylist(name: string): string | null {
+  createPlaylist(name: string, songIds: string[] = []): string | null {
     const id = this.deps.newId();
     const ok = this.fire(() =>
-      planCreatePlaylist({ libraryId: this.libraryId, id, name, uid: this.uid }),
+      planCreatePlaylist({ libraryId: this.libraryId, id, name, uid: this.uid, songIds }),
     );
     return ok ? id : null;
   }
@@ -448,27 +462,74 @@ export class SharedSession {
 
   // --- upload, invites, members --------------------------------------------
 
-  /** Uploads local songs, skipping exact duplicates (same title and source). */
+  /**
+   * Uploads local songs, skipping exact duplicates (same title and source). `ids` is aligned with
+   * the input: the id of the new song, or of the identical song that already existed.
+   */
   async uploadSongs(
     songs: { title: string; source: string }[],
-  ): Promise<{ uploaded: number; skipped: number }> {
+  ): Promise<{ uploaded: number; skipped: number; queued: number; ids: string[] }> {
     const candidates = songs.map((s) => ({
       source: s.source,
       title: describeSong(s.source, s.title).title,
     }));
-    const fresh = dedupeForUpload(candidates, this.remoteSongs());
+    const existing = this.remoteSongs();
+    const fresh = dedupeForUpload(candidates, existing);
+    const idOf = new Map<string, string>();
+    const keyOf = (s: { title: string; source: string }) => `${s.title}\u0000${s.source}`;
+    for (const s of existing) idOf.set(keyOf(s), s.id);
+    const freshIds = fresh.map((s) => {
+      const id = this.deps.newId();
+      idOf.set(keyOf(s), id);
+      return id;
+    });
     const batches = planUpload({
       libraryId: this.libraryId,
       uid: this.uid,
-      songs: fresh.map((s) => ({
-        id: this.deps.newId(),
+      songs: fresh.map((s, i) => ({
+        id: freshIds[i] as string,
         source: s.source,
         fallbackTitle: s.title,
       })),
       chunkSize: UPLOAD_CHUNK,
     });
-    for (const batch of batches) await this.deps.store.commit(batch);
-    return { uploaded: fresh.length, skipped: songs.length - fresh.length };
+    let queued = 0;
+    for (const [i, batch] of batches.entries()) {
+      let acknowledged: boolean;
+      try {
+        acknowledged = await this.commitWithin(batch);
+      } catch (e) {
+        throw new Error(uploadMessageOf(e), { cause: e });
+      }
+      if (!acknowledged) queued += Math.min(UPLOAD_CHUNK, fresh.length - i * UPLOAD_CHUNK);
+    }
+    return {
+      uploaded: fresh.length,
+      skipped: songs.length - fresh.length,
+      queued,
+      ids: candidates.map((c) => idOf.get(keyOf(c)) as string),
+    };
+  }
+
+  /**
+   * Commits a batch and waits for the server; resolves false when there is no acknowledgement in
+   * time (offline: the write stays queued, a late rejection is reported through `error`).
+   */
+  private async commitWithin(ops: WriteOp[]): Promise<boolean> {
+    const commit = this.deps.store.commit(ops);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const timeout = new Promise<false>((resolve) => {
+      timer = setTimeout(() => resolve(false), this.deps.ackTimeoutMs ?? DEFAULT_ACK_TIMEOUT_MS);
+    });
+    try {
+      const acknowledged = await Promise.race([commit.then(() => true as const), timeout]);
+      if (!acknowledged) {
+        commit.catch((e: unknown) => this.error.set(`Import se nezdařil. ${uploadMessageOf(e)}`));
+      }
+      return acknowledged;
+    } finally {
+      clearTimeout(timer);
+    }
   }
 
   async createInvite(): Promise<CreatedInvite> {

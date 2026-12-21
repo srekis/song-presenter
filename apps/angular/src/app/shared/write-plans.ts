@@ -194,12 +194,13 @@ export function planCreatePlaylist(p: {
   id: string;
   name: string;
   uid: string;
+  songIds?: string[];
 }): WriteOp[] {
   return [
     playlistWrite(p.libraryId, {
       id: p.id,
       name: p.name,
-      songIds: [],
+      songIds: p.songIds ?? [],
       version: 1,
       uid: p.uid,
       deleted: false,

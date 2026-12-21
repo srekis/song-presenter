@@ -14,10 +14,15 @@ describe('readFiles', () => {
   });
 
   it('does not read unsupported files', async () => {
-    const file = new File(['x'], 'seznam.lst');
+    const file = new File(['x'], 'obrazek.png');
     const spy = vi.spyOn(file, 'arrayBuffer');
-    expect(await readFiles([file])).toEqual([{ fileName: 'seznam.lst' }]);
+    expect(await readFiles([file])).toEqual([{ fileName: 'obrazek.png' }]);
     expect(spy).not.toHaveBeenCalled();
+  });
+
+  it('reads playlist files', async () => {
+    const [out] = await readFiles([new File(['Mše\nGloria'], 'Mše.lst')]);
+    expect(new TextDecoder().decode(out?.bytes)).toBe('Mše\nGloria');
   });
 
   it('turns a failing read into a readError without losing the other files', async () => {

@@ -106,6 +106,14 @@ describe('write plans', () => {
     const create = planCreatePlaylist({ libraryId: 'L1', id: 'p1', name: ' Mše ', uid: 'u1' });
     expect(paths(create)).toEqual(['set libraries/L1/playlists/p1']);
     expect(data(create[0])).toMatchObject({ name: 'Mše', songIds: [], version: 1, deleted: false });
+    const withSongs = planCreatePlaylist({
+      libraryId: 'L1',
+      id: 'p2',
+      name: 'Sada',
+      uid: 'u1',
+      songIds: ['x', 'y', 'z'],
+    });
+    expect(data(withSongs[0])).toMatchObject({ songIds: ['x', 'y', 'z'], version: 1 });
     const update = planUpdatePlaylist({
       libraryId: 'L1',
       id: 'p1',

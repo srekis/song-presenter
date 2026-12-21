@@ -1,5 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { SongEditor } from './song-editor';
+import { signal } from '@angular/core';
+import { Library } from './library';
+import { SharedSession } from './shared/shared-session';
 import { SongEntry } from './models';
 
 const entry: SongEntry = {
@@ -42,5 +45,25 @@ describe('SongEditor', () => {
     expect(el.querySelector('.hint')).not.toBeNull();
     (el.querySelector('button.primary') as HTMLButtonElement).click();
     expect(saved).toEqual(['{title: Jiný název}\n[D]x']);
+  });
+
+  it('saves the draft once per edit without looping on the session state', async () => {
+    const editing = signal<string | null>(null);
+    let calls = 0;
+    const session = {
+      beginEdit: () => editing.set(''),
+      endEdit: () => undefined,
+      remoteAhead: () => false,
+      setDraft: (_id: string, text: string) => {
+        calls++;
+        const current = editing(); // tracked read, as in the real session
+        editing.set(current === text ? current + '!' : text);
+      },
+    } as unknown as SharedSession;
+    TestBed.inject(Library).session.set(session);
+    const { type } = await mount();
+    await type('{title: X}\n[C]a');
+    await type('{title: X}\n[C]ab');
+    expect(calls).toBe(2);
   });
 });

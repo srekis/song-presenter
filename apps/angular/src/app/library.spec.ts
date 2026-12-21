@@ -150,6 +150,31 @@ describe('Library persistence', () => {
     expect(library.songs().find((s) => s.id === result.lastId)?.title).toBe('B');
   });
 
+  it('returns the stored id of every imported song in input order', async () => {
+    const { create } = setup();
+    const library = await create();
+    const result = await library.importSongs([
+      { fileName: 'k.pro', title: 'K', source: '{title: K}\n[C]k' },
+      { fileName: 'l.pro', title: 'L', source: '{title: L}\n[C]l' },
+    ]);
+    expect(result.ids.map((id) => library.songs().find((s) => s.id === id)?.title)).toEqual([
+      'K',
+      'L',
+    ]);
+  });
+
+  it('creates a playlist with songs without activating it', async () => {
+    const { storage, create } = setup();
+    const library = await create();
+    const a = await library.addSong('{title: A}\n[C]a');
+    const b = await library.addSong('{title: B}\n[C]b');
+    const id = await library.createPlaylistWithSongs('  Sada  ', [b, a]);
+    expect(library.playlists()).toEqual([{ id, name: 'Sada', songIds: [b, a] }]);
+    expect(storage.data.playlists.has(id as string)).toBe(true);
+    expect(library.activePlaylistId()).toBeNull();
+    expect(await library.createPlaylistWithSongs('  ', [a])).toBeNull();
+  });
+
   it('keeps importing after one song fails to be stored', async () => {
     const { storage, create } = setup();
     const library = await create();

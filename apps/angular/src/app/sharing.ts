@@ -122,9 +122,10 @@ export class Sharing {
     const wanted = new Set(ids);
     let result: { uploaded: number; skipped: number } | null = null;
     await this.run(async () => {
-      result = await session.uploadSongs(
+      const { uploaded, skipped } = await session.uploadSongs(
         this.library.localUserSongs().filter((s) => wanted.has(s.id)),
       );
+      result = { uploaded, skipped };
     });
     return result;
   }

@@ -90,6 +90,13 @@ export function isSupportedFileName(fileName: string): boolean {
   return (SUPPORTED_EXTENSIONS as readonly string[]).includes(extensionOf(fileName));
 }
 
+export const PLAYLIST_EXTENSION = '.lst';
+
+/** SongBook playlist export; handled by `parsePlaylistFile`, not as a song. */
+export function isPlaylistFileName(fileName: string): boolean {
+  return extensionOf(fileName) === PLAYLIST_EXTENSION;
+}
+
 /** File name without its extension and without a trailing `(… conflicted copy YYYY-MM-DD)`. */
 export function fallbackTitleOf(fileName: string): string {
   const ext = extensionOf(fileName);

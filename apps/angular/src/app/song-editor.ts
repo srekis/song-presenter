@@ -9,6 +9,7 @@ import {
   OnDestroy,
   OnInit,
   output,
+  untracked,
 } from '@angular/core';
 import { Library } from './library';
 import { parseSpt } from '@song-presenter/core';
@@ -41,7 +42,9 @@ export class SongEditor implements OnInit, OnDestroy {
     // Keeps the typed text in local storage until the write is acknowledged (shared libraries).
     effect(() => {
       const text = this.source();
-      if (this.dirty()) this.library.session()?.setDraft(this.song().id, text);
+      if (!this.dirty()) return;
+      // setDraft reads and writes the session's `editing` signal: untracked, or the effect re-triggers itself forever.
+      untracked(() => this.library.session()?.setDraft(this.song().id, text));
     });
   }
 

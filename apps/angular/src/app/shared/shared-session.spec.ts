@@ -43,6 +43,7 @@ function setup() {
       newId: () => `id${++counter}`,
       location: () => ({ origin: 'https://x.test', base: '/app/' }),
       now: () => 1_000,
+      ackTimeoutMs: 20,
     });
     session.start();
     return session;
@@ -329,10 +330,46 @@ describe('SharedSession playlists, invites, members, upload', () => {
     local.push({ title: 'Stara', source: '{title: Stara}\n[C]a' });
     const before = s.store.commits.length;
     const result = await s.session.uploadSongs(local);
-    expect(result).toEqual({ uploaded: 450, skipped: 1 });
+    expect(result).toMatchObject({ uploaded: 450, skipped: 1 });
+    expect(result.ids).toHaveLength(451);
+    expect(result.ids[450]).toBe(s.session.entries().find((e) => e.title === 'Stara')?.id);
     const batches = s.store.commits.slice(before).map((b) => b.length);
     expect(batches).toEqual([400, 400, 100]);
     expect(s.session.entries()).toHaveLength(451);
+  });
+
+  it('lists uploaded songs in entries() right after the upload', async () => {
+    const s = setup();
+    await s.session.uploadSongs([
+      { title: 'Zora', source: '{title: Zora}\n[C]a' },
+      { title: 'Alej', source: '{title: Alej}\n[D]b' },
+    ]);
+    expect(s.session.entries().map((e) => e.title)).toEqual(['Alej', 'Zora']);
+  });
+
+  it('reports an upload that the server rejects as a readable permission error', async () => {
+    const s = setup();
+    s.store.rejectNext = {
+      code: 'permission-denied',
+      message: 'Missing or insufficient permissions.',
+    };
+    await expect(
+      s.session.uploadSongs([{ title: 'A', source: '{title: A}\n[C]x' }]),
+    ).rejects.toThrow(/Nemáte oprávnění zapisovat.*pravidla Firestoru/);
+  });
+
+  it('does not wait forever for an offline upload and reports it as queued', async () => {
+    const s = setup();
+    s.store.offline = true;
+    const result = await s.session.uploadSongs([
+      { title: 'A', source: '{title: A}\n[C]x' },
+      { title: 'B', source: '{title: B}\n[C]y' },
+      { title: 'C', source: '{title: C}\n[C]z' },
+    ]);
+    expect(result).toMatchObject({ uploaded: 3, skipped: 0, queued: 3 });
+    expect(s.session.entries()).toHaveLength(3);
+    s.store.goOnline();
+    expect(s.session.error()).toBeNull();
   });
 });
 

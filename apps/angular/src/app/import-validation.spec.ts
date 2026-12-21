@@ -123,7 +123,7 @@ describe('analyzeFile', () => {
   });
 
   it('errors on unsupported extensions without needing bytes', () => {
-    const item = analyzeFile(0, { fileName: 'seznam.lst' });
+    const item = analyzeFile(0, { fileName: 'seznam.png' });
     expect(item).toMatchObject({ status: 'error', selectable: false, defaultSelected: false });
     expect(item.issues[0]?.text).toBe('Nepodporováno');
     expect(analyzeFile(1, file('noext', SONG)).issues[0]?.code).toBe('unsupported');
@@ -227,7 +227,7 @@ describe('validateImport duplicates', () => {
 
   it('ignores errors when looking for duplicates and leaves them untouched', () => {
     const items = validateImport(
-      [{ fileName: 'Most.lst' }, file('Most.pro', song('Most', '[C]a'))],
+      [{ fileName: 'Most.png' }, file('Most.pro', song('Most', '[C]a'))],
       [],
     );
     expect(items[0]?.status).toBe('error');
@@ -236,7 +236,7 @@ describe('validateImport duplicates', () => {
 
   it('keeps ids equal to the position in the selection', () => {
     const items = validateImport(
-      [file('a.pro', SONG), { fileName: 'b.lst' }, file('c.pro', SONG)],
+      [file('a.pro', SONG), { fileName: 'b.png' }, file('c.pro', SONG)],
       [],
     );
     expect(items.map((i) => i.id)).toEqual([0, 1, 2]);
@@ -246,7 +246,7 @@ describe('validateImport duplicates', () => {
 describe('helpers', () => {
   it('counts items by status', () => {
     const items = validateImport(
-      [file('a.pro', SONG), file('b.pro', '{title: B}\nbez akordů'), { fileName: 'c.lst' }],
+      [file('a.pro', SONG), file('b.pro', '{title: B}\nbez akordů'), { fileName: 'c.png' }],
       [],
     );
     expect(countByStatus(items)).toEqual({ total: 3, ok: 1, warning: 1, error: 1 });
@@ -260,7 +260,7 @@ describe('helpers', () => {
 
   it('recognises supported extensions', () => {
     expect(isSupportedFileName('a.pro')).toBe(true);
-    expect(isSupportedFileName('a.lst')).toBe(false);
+    expect(isSupportedFileName('a.png')).toBe(false);
     expect(isSupportedFileName('.pro')).toBe(false);
   });
 

@@ -22,9 +22,13 @@ export interface ImportSong {
 export interface ImportResult {
   imported: number;
   skipped: number;
+  /** Songs sent to a shared library that the server has not acknowledged yet (offline). */
+  queued: number;
   failures: { fileName: string; message: string }[];
   /** Id of the last song stored in the local library. */
   lastId: string | undefined;
+  /** Aligned with the imported list: the stored (or identical existing) song id, undefined on failure. */
+  ids: (string | undefined)[];
 }
 
 function describe(error: unknown): string {
@@ -160,17 +164,26 @@ export class Library {
     songs: ImportSong[],
     onProgress?: (done: number, total: number) => void,
   ): Promise<ImportResult> {
-    const result: ImportResult = { imported: 0, skipped: 0, failures: [], lastId: undefined };
+    const result: ImportResult = {
+      imported: 0,
+      skipped: 0,
+      queued: 0,
+      failures: [],
+      lastId: undefined,
+      ids: songs.map(() => undefined),
+    };
     const session = this.session();
     let done = 0;
     if (session) {
       for (const part of chunk(songs, UPLOAD_CHUNK)) {
         try {
-          const { uploaded, skipped } = await session.uploadSongs(
+          const { uploaded, skipped, queued, ids } = await session.uploadSongs(
             part.map((s) => ({ title: s.title, source: s.source })),
           );
           result.imported += uploaded;
           result.skipped += skipped;
+          result.queued += queued;
+          ids.forEach((id, i) => (result.ids[done + i] = id));
         } catch (error) {
           result.failures.push(
             ...part.map((s) => ({ fileName: s.fileName, message: describe(error) })),
@@ -181,9 +194,10 @@ export class Library {
       }
       return result;
     }
-    for (const song of songs) {
+    for (const [i, song] of songs.entries()) {
       try {
         result.lastId = await this.addSong(song.source, song.title);
+        result.ids[i] = result.lastId;
         result.imported++;
       } catch (error) {
         result.failures.push({ fileName: song.fileName, message: describe(error) });
@@ -191,6 +205,12 @@ export class Library {
       onProgress?.(++done, songs.length);
     }
     return result;
+  }
+
+  /** Shows the whole library again, so freshly imported songs are not hidden by a filter. */
+  showAll(): void {
+    this.activePlaylistId.set(null);
+    this.query.set('');
   }
 
   async createPlaylist(name: string): Promise<void> {
@@ -205,6 +225,20 @@ export class Library {
     const playlist: Playlist = { id: newId(), name: trimmed, songIds: [] };
     await this.putPlaylist(playlist);
     this.activePlaylistId.set(playlist.id);
+  }
+
+  /**
+   * Creates a playlist with the given songs without making it the active one.
+   * Returns its id, or null when a shared library rejected the plan.
+   */
+  async createPlaylistWithSongs(name: string, songIds: string[]): Promise<string | null> {
+    const trimmed = name.trim();
+    if (!trimmed) return null;
+    const session = this.session();
+    if (session) return session.createPlaylist(trimmed, songIds);
+    const playlist: Playlist = { id: newId(), name: trimmed, songIds: [...songIds] };
+    await this.putPlaylist(playlist);
+    return playlist.id;
   }
 
   async renamePlaylist(id: string, name: string): Promise<void> {

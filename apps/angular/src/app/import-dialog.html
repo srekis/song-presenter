@@ -4,27 +4,59 @@
     @switch (phase()) { @case ('reading') {
     <p role="status">Čtu soubory {{ progress().done }}/{{ progress().total }}…</p>
     } @case ('saving') {
-    <p role="status">Ukládám {{ progress().done }}/{{ progress().total }}…</p>
+    <p role="status">{{ stage() }} {{ progress().done }}/{{ progress().total }}…</p>
     } @case ('done') { @if (result(); as r) {
     <p role="status">
       Importováno {{ r.imported }}, přeskočeno {{ r.skipped }}, chyby {{ r.failures.length }}
     </p>
-    @if (r.failures.length) {
+    @if (r.queued) {
+    <p class="muted" role="status">
+      {{ r.queued }} písní čeká na odeslání na server (není připojení) – uloží se po obnovení
+      spojení.
+    </p>
+    } @if (r.failures.length) {
     <h3>Neuložené písně</h3>
     <ul class="failures">
       @for (f of r.failures; track $index) {
       <li><span class="grow">{{ f.fileName }}</span> <span class="muted">{{ f.message }}</span></li>
       }
     </ul>
-    } }
+    } } @if (playlistsResult(); as p) {
+    <p role="status">
+      Playlisty: vytvořeno {{ p.created }}, vynecháno {{ p.skipped }}; položek nenalezeno {{
+      p.unmatched }}
+    </p>
+    <div class="outcomes">
+      @for (o of p.outcomes; track $index) { @if (o.problem || o.unmatched.length) {
+      <details>
+        <summary>
+          {{ o.name }}
+          <span class="muted"
+            >{{ o.problem ? '· ' + o.problem + ' ' : '' }}· nenalezeno {{ o.unmatched.length
+            }}</span
+          >
+        </summary>
+        <ul class="failures">
+          @for (entry of o.unmatched; track $index) {
+          <li>{{ entry }}</li>
+          }
+        </ul>
+      </details>
+      } }
+    </div>
+    }
     <div class="actions">
       <button type="button" class="primary" (click)="close()">Zavřít</button>
     </div>
     } @default {
     <p class="summary" role="status">
       Vybráno {{ selectedCount() }} z {{ counts().total }} souborů · {{ counts().ok }} v pořádku ·
-      {{ counts().warning }} s varováním · {{ counts().error }} chyb
+      {{ counts().warning }} s varováním · {{ counts().error }} chyb @if (playlists().length) { ·
+      Playlisty {{ selectedPlaylistCount() }} z {{ playlists().length }} }
     </p>
+    @if (onlyPlaylists()) {
+    <p class="muted">Soubory písní nejsou vybrané - párování podle názvu</p>
+    }
     <div class="toolbar">
       <div class="chips" role="group" aria-label="Filtr">
         @for (f of filters(); track f.id) {
@@ -41,6 +73,7 @@
       <button type="button" (click)="selectSuitable()">Označit vše vhodné</button>
       <button type="button" (click)="clearSelection()">Zrušit výběr</button>
     </div>
+    @if (!onlyPlaylists()) {
     <ul class="rows" aria-label="Soubory k importu">
       @for (item of shown(); track item.id) {
       <li [class]="'row ' + item.status">
@@ -78,14 +111,100 @@
       <li class="muted">Žádné soubory v tomto filtru</li>
       }
     </ul>
+    } @if (playlists().length) {
+    <h3>Playlisty ({{ playlists().length }})</h3>
+    <datalist id="import-song-titles">
+      @for (c of poolTitles(); track c.key) {
+      <option [value]="c.title"></option>
+      }
+    </datalist>
+    <ul class="rows playlists" aria-label="Playlisty k importu">
+      @for (row of playlistRows(); track row.playlist.id) {
+      <li class="plrow" [class.error]="row.playlist.error">
+        <div class="plhead">
+          <input
+            type="checkbox"
+            [attr.aria-label]="'Importovat playlist ' + row.name"
+            [checked]="selectedPlaylists().has(row.playlist.id)"
+            [disabled]="!!row.playlist.error"
+            (change)="togglePlaylist(row.playlist.id)"
+          />
+          @if (row.playlist.error) {
+          <span class="file grow">{{ row.playlist.fileName }}</span>
+          <span class="badge error">{{ row.playlist.error }}</span>
+          } @else {
+          <input
+            type="text"
+            class="plname grow"
+            aria-label="Název playlistu"
+            [maxLength]="maxName"
+            [value]="row.name"
+            (input)="rename(row.playlist.id, $event)"
+          />
+          <button
+            type="button"
+            [attr.aria-expanded]="expanded().has(row.playlist.id)"
+            (click)="toggleExpanded(row.playlist.id)"
+          >
+            Položky ({{ row.entries.length }})
+          </button>
+          }
+        </div>
+        @if (!row.playlist.error) {
+        <div class="plmeta muted">
+          přesně {{ row.counts.exact }} · přibližně {{ row.counts.approx }} · návrhů {{
+          row.counts.suggested }} · nenalezeno {{ row.counts.missing }} @if (row.exists) {
+          <span class="warn"> · Playlist se stejným názvem už existuje</span>
+          } @for (w of row.playlist.warnings; track w) { <span> · {{ w }}</span> }
+        </div>
+        @if (expanded().has(row.playlist.id)) {
+        <ul class="entries">
+          @for (e of row.entries; track $index) {
+          <li class="entry">
+            <span class="grow">{{ e.entry }}</span>
+            <span class="badge" [class.warning]="e.status === 'suggested' || e.status === 'approx'"
+              >{{ statusLabels[e.status] }}</span
+            >
+            @if (e.key) {
+            <span class="title">{{ titleOf(e.key) }}</span>
+            } @else if (e.match.tied?.length) {
+            <span class="muted">{{ titlesOf(e.match) }}</span>
+            } @if (e.status !== 'exact') {
+            <span class="choose">
+              @if (e.status === 'suggested' && e.match.suggestion) {
+              <button
+                type="button"
+                (click)="acceptSuggestion(row.playlist.id, $index, e.match.suggestion)"
+              >
+                Přijmout: {{ titleOf(e.match.suggestion) }}
+              </button>
+              }
+              <input
+                type="text"
+                list="import-song-titles"
+                placeholder="Jiná píseň…"
+                aria-label="Vybrat jinou píseň"
+                (change)="pickSong(row.playlist.id, $index, $event)"
+              />
+              <button type="button" (click)="skipEntry(row.playlist.id, $index)">Přeskočit</button>
+            </span>
+            }
+          </li>
+          }
+        </ul>
+        } }
+      </li>
+      }
+    </ul>
+    }
     <div class="actions">
       <button
         type="button"
         class="primary"
-        [disabled]="phase() === 'saving' || selectedCount() === 0"
+        [disabled]="phase() === 'saving' || selectedCount() + selectedPlaylistCount() === 0"
         (click)="save()"
       >
-        Importovat vybrané ({{ selectedCount() }})
+        Importovat vybrané ({{ selectedCount() + selectedPlaylistCount() }})
       </button>
       <button type="button" (click)="close()">Zrušit</button>
     </div>
