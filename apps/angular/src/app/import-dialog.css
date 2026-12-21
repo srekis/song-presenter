@@ -1,0 +1,92 @@
+.import {
+  width: min(56rem, 100%);
+  height: min(90dvh, 48rem);
+}
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin-right: auto;
+}
+.chip[aria-pressed='true'] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+.rows {
+  flex: 1;
+  min-height: 8rem;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.1rem 0.5rem;
+  padding: 0.3rem 0.5rem;
+  border-bottom: 1px solid var(--border);
+  /* Off-screen rows are not laid out, which keeps ~500 rows cheap. */
+  content-visibility: auto;
+  contain-intrinsic-size: auto 3.2rem;
+}
+.pick {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  min-width: 0;
+}
+.names {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.file,
+.title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.title {
+  font-weight: 600;
+}
+.file {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.row.error .file {
+  color: inherit;
+}
+.badge {
+  align-self: center;
+  padding: 0 0.5rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  border: 1px solid var(--border);
+}
+.badge.warning {
+  border-color: #d89a00;
+}
+.badge.error {
+  border-color: var(--chord-color);
+  color: var(--chord-color);
+}
+.issues {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15rem 0.75rem;
+  padding-left: 1.7rem;
+}
+.issues .err {
+  color: var(--chord-color);
+}
+.failures li {
+  flex-wrap: wrap;
+}

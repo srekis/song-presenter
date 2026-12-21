@@ -1,0 +1,94 @@
+<div class="modal-backdrop">
+  <div class="modal import" role="dialog" aria-modal="true" aria-label="Import písní" tabindex="-1">
+    <h2>Import písní</h2>
+    @switch (phase()) { @case ('reading') {
+    <p role="status">Čtu soubory {{ progress().done }}/{{ progress().total }}…</p>
+    } @case ('saving') {
+    <p role="status">Ukládám {{ progress().done }}/{{ progress().total }}…</p>
+    } @case ('done') { @if (result(); as r) {
+    <p role="status">
+      Importováno {{ r.imported }}, přeskočeno {{ r.skipped }}, chyby {{ r.failures.length }}
+    </p>
+    @if (r.failures.length) {
+    <h3>Neuložené písně</h3>
+    <ul class="failures">
+      @for (f of r.failures; track $index) {
+      <li><span class="grow">{{ f.fileName }}</span> <span class="muted">{{ f.message }}</span></li>
+      }
+    </ul>
+    } }
+    <div class="actions">
+      <button type="button" class="primary" (click)="close()">Zavřít</button>
+    </div>
+    } @default {
+    <p class="summary" role="status">
+      Vybráno {{ selectedCount() }} z {{ counts().total }} souborů · {{ counts().ok }} v pořádku ·
+      {{ counts().warning }} s varováním · {{ counts().error }} chyb
+    </p>
+    <div class="toolbar">
+      <div class="chips" role="group" aria-label="Filtr">
+        @for (f of filters(); track f.id) {
+        <button
+          type="button"
+          class="chip"
+          [attr.aria-pressed]="filter() === f.id"
+          (click)="filter.set(f.id)"
+        >
+          {{ f.label }} ({{ f.count }})
+        </button>
+        }
+      </div>
+      <button type="button" (click)="selectSuitable()">Označit vše vhodné</button>
+      <button type="button" (click)="clearSelection()">Zrušit výběr</button>
+    </div>
+    <ul class="rows" aria-label="Soubory k importu">
+      @for (item of shown(); track item.id) {
+      <li [class]="'row ' + item.status">
+        <label class="pick">
+          <input
+            type="checkbox"
+            [checked]="selected().has(item.id)"
+            [disabled]="!item.selectable"
+            (change)="toggle(item.id)"
+          />
+          <span class="names">
+            <span class="file">{{ item.fileName }}</span>
+            @if (item.selectable) {
+            <span class="title">{{ item.title }}</span>
+            }
+          </span>
+        </label>
+        <span
+          class="badge"
+          [class.warning]="item.status === 'warning'"
+          [class.error]="item.status === 'error'"
+        >
+          {{ item.status === 'ok' ? 'V pořádku' : item.status === 'warning' ? 'Varování' : 'Chyba'
+          }}
+        </span>
+        @if (item.issues.length) {
+        <span class="issues muted">
+          @for (issue of item.issues; track issue.code) {
+          <span [class.err]="issue.severity === 'error'">{{ issue.text }}</span>
+          }
+        </span>
+        }
+      </li>
+      } @empty {
+      <li class="muted">Žádné soubory v tomto filtru</li>
+      }
+    </ul>
+    <div class="actions">
+      <button
+        type="button"
+        class="primary"
+        [disabled]="phase() === 'saving' || selectedCount() === 0"
+        (click)="save()"
+      >
+        Importovat vybrané ({{ selectedCount() }})
+      </button>
+      <button type="button" (click)="close()">Zrušit</button>
+    </div>
+    } }
+  </div>
+</div>

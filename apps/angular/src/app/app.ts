@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { AuthService } from './auth';
 import { ConflictDialog } from './conflict-dialog';
+import { ImportDialog } from './import-dialog';
 import { JoinDialog } from './join-dialog';
 import { Library } from './library';
 import { Sharing } from './sharing';
@@ -14,7 +15,7 @@ import { Sidebar } from './sidebar';
 @Component({
   selector: 'app-root',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Sidebar, SongView, SongEditor, ConflictDialog, JoinDialog, SharingDialog],
+  imports: [Sidebar, SongView, SongEditor, ConflictDialog, JoinDialog, SharingDialog, ImportDialog],
   templateUrl: './app.html',
   styleUrl: './app.css',
   host: {
@@ -29,6 +30,8 @@ export class App {
   protected readonly drawerOpen = signal(false);
   protected readonly editing = signal(false);
   protected readonly dragging = signal(false);
+  /** Files waiting in the import dialog. */
+  protected readonly importing = signal<File[] | null>(null);
 
   constructor() {
     inject(AuthService).start();
@@ -68,8 +71,12 @@ export class App {
     URL.revokeObjectURL(url);
   }
 
-  protected async import(files: File[]): Promise<void> {
-    await this.library.importFiles(files);
+  protected import(files: File[]): void {
+    if (files.length) this.importing.set(files);
+  }
+
+  protected importDone(): void {
+    this.importing.set(null);
     this.editing.set(false);
   }
 
@@ -80,9 +87,9 @@ export class App {
     }
   }
 
-  protected async onDrop(event: DragEvent): Promise<void> {
+  protected onDrop(event: DragEvent): void {
     event.preventDefault();
     this.dragging.set(false);
-    await this.import([...(event.dataTransfer?.files ?? [])]);
+    this.import([...(event.dataTransfer?.files ?? [])]);
   }
 }

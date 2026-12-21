@@ -27,8 +27,8 @@
   <app-song-view [song]="song" (edit)="editing.set(true)" (exportSong)="exportSong(song)" />
   } } @else {
   <p class="placeholder">
-    {{ library.loaded() ? 'Vyberte píseň ze seznamu nebo sem přetáhněte soubory .spt.' : 'Načítání…'
-    }}
+    {{ library.loaded() ? 'Vyberte píseň ze seznamu nebo sem přetáhněte soubory s písněmi.' :
+    'Načítání…' }}
   </p>
   }
 </main>
@@ -38,6 +38,8 @@
 <app-conflict-dialog [session]="session" (resolved)="editing.set(false)" />
 }
 <app-join-dialog />
-@if (dragging()) {
-<div class="drop">Pusťte soubory .spt pro import</div>
+@if (importing(); as files) {
+<app-import-dialog [files]="files" (closed)="importDone()" />
+} @if (dragging()) {
+<div class="drop">Pusťte soubory pro import písní</div>
 }

@@ -11,7 +11,13 @@
     <button type="button" class="primary" (click)="newSong.emit()">Nová píseň</button>
     <label class="button">
       Import
-      <input type="file" accept=".spt" multiple hidden (change)="onFiles($event)" />
+      <input
+        type="file"
+        accept=".pro,.spt,.txt,.cho,.chordpro,.lst"
+        multiple
+        hidden
+        (change)="onFiles($event)"
+      />
     </label>
   </div>
   <div class="row">

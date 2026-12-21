@@ -119,26 +119,57 @@ describe('Library persistence', () => {
     expect(library.selected()).toBeUndefined();
   });
 
-  it('imports only .spt files, taking the title from {title:} or else the file name', async () => {
+  it('imports songs, taking the title from {title:} or else the given file-name title', async () => {
     const { create } = setup();
     const library = await create();
-    await library.importFiles([
-      new File(['[E]one'], 'first.spt'),
-      new File(['nope'], 'notes.txt'),
-      new File(['{title: Druha pisen}\n[A]two'], 'Second.SPT'),
+    const result = await library.importSongs([
+      { fileName: 'first.spt', title: 'first', source: '[E]one' },
+      { fileName: 'Second.SPT', title: 'Druha pisen', source: '{title: Druha pisen}\n[A]two' },
     ]);
+    expect(result).toMatchObject({ imported: 2, skipped: 0, failures: [] });
     expect(
       library
         .songs()
         .slice(2)
         .map((s) => s.title),
     ).toEqual(['Druha pisen', 'first']);
-    expect(library.selected()?.title).toBe('Druha pisen');
+  });
+
+  it('reports progress and the last stored id', async () => {
+    const { create } = setup();
+    const library = await create();
+    const progress: string[] = [];
+    const result = await library.importSongs(
+      [
+        { fileName: 'a.pro', title: 'A', source: '{title: A}\n[C]a' },
+        { fileName: 'b.pro', title: 'B', source: '{title: B}\n[C]b' },
+      ],
+      (done, total) => progress.push(`${done}/${total}`),
+    );
+    expect(progress).toEqual(['1/2', '2/2']);
+    expect(library.songs().find((s) => s.id === result.lastId)?.title).toBe('B');
+  });
+
+  it('keeps importing after one song fails to be stored', async () => {
+    const { storage, create } = setup();
+    const library = await create();
+    const put = storage.put.bind(storage);
+    vi.spyOn(storage, 'put').mockImplementation((store, value) =>
+      (value as StoredSong).title === 'Zla' ? Promise.reject(new Error('disk')) : put(store, value),
+    );
+    const result = await library.importSongs([
+      { fileName: 'zla.pro', title: 'Zla', source: '{title: Zla}\n[C]x' },
+      { fileName: 'dobra.pro', title: 'Dobra', source: '{title: Dobra}\n[C]y' },
+    ]);
+    expect(result.imported).toBe(1);
+    expect(result.failures).toEqual([{ fileName: 'zla.pro', message: 'disk' }]);
   });
 
   it('keeps the file-name title of an imported song after reload', async () => {
     const { storage, create } = setup();
-    await (await create()).importFiles([new File(['[E]one'], 'bez-titulku.spt')]);
+    await (
+      await create()
+    ).importSongs([{ fileName: 'bez-titulku.spt', title: 'bez-titulku', source: '[E]one' }]);
     TestBed.resetTestingModule();
     const again = setup();
     for (const [k, v] of storage.data.songs) again.storage.data.songs.set(k, v);

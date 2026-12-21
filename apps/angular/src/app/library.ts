@@ -2,6 +2,7 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { DEMO_SONGS } from './demo-songs';
 import { Playlist, StoredSong } from './models';
 import * as pl from './playlist';
+import { chunk, UPLOAD_CHUNK } from './shared/chunk';
 import { SharedSession } from './shared/shared-session';
 import { SongStorage } from './storage';
 import {
@@ -11,6 +12,24 @@ import {
   NEW_SONG_SOURCE,
   visibleSongs,
 } from './song-utils';
+
+export interface ImportSong {
+  fileName: string;
+  title: string;
+  source: string;
+}
+
+export interface ImportResult {
+  imported: number;
+  skipped: number;
+  failures: { fileName: string; message: string }[];
+  /** Id of the last song stored in the local library. */
+  lastId: string | undefined;
+}
+
+function describe(error: unknown): string {
+  return error instanceof Error && error.message ? error.message : 'Uložení se nezdařilo';
+}
 
 function newId(): string {
   return crypto.randomUUID();
@@ -133,13 +152,45 @@ export class Library {
     await Promise.all(ids.map((id) => this.storage.remove('songs', id)));
   }
 
-  async importFiles(files: File[]): Promise<void> {
-    let last: string | undefined;
-    for (const file of files) {
-      if (!file.name.toLowerCase().endsWith('.spt')) continue;
-      last = await this.addSong(await file.text(), file.name.replace(/\.spt$/i, ''));
+  /**
+   * Adds validated songs to the current library. Local songs are stored one by one; for a shared
+   * library they are uploaded in chunks of UPLOAD_CHUNK, so a failing chunk does not lose the rest.
+   */
+  async importSongs(
+    songs: ImportSong[],
+    onProgress?: (done: number, total: number) => void,
+  ): Promise<ImportResult> {
+    const result: ImportResult = { imported: 0, skipped: 0, failures: [], lastId: undefined };
+    const session = this.session();
+    let done = 0;
+    if (session) {
+      for (const part of chunk(songs, UPLOAD_CHUNK)) {
+        try {
+          const { uploaded, skipped } = await session.uploadSongs(
+            part.map((s) => ({ title: s.title, source: s.source })),
+          );
+          result.imported += uploaded;
+          result.skipped += skipped;
+        } catch (error) {
+          result.failures.push(
+            ...part.map((s) => ({ fileName: s.fileName, message: describe(error) })),
+          );
+        }
+        done += part.length;
+        onProgress?.(done, songs.length);
+      }
+      return result;
     }
-    if (last) this.selectedId.set(last);
+    for (const song of songs) {
+      try {
+        result.lastId = await this.addSong(song.source, song.title);
+        result.imported++;
+      } catch (error) {
+        result.failures.push({ fileName: song.fileName, message: describe(error) });
+      }
+      onProgress?.(++done, songs.length);
+    }
+    return result;
   }
 
   async createPlaylist(name: string): Promise<void> {
