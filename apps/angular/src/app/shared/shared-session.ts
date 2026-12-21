@@ -181,12 +181,17 @@ export class SharedSession {
         },
         onError,
       ),
-      store.watchSession(libraryId, SharedSession.SESSION_ID, (s) => {
-        if (this.stopped) return;
-        this.liveSession.set(s);
-        if (!s?.active) this.leading.set(false);
-        else if (s.leaderUid === this.uid) this.leading.set(true);
-      }, onError),
+      store.watchSession(
+        libraryId,
+        SharedSession.SESSION_ID,
+        (s) => {
+          if (this.stopped) return;
+          this.liveSession.set(s);
+          if (!s?.active) this.leading.set(false);
+          else if (s.leaderUid === this.uid) this.leading.set(true);
+        },
+        onError,
+      ),
     );
   }
 

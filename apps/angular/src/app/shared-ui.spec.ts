@@ -51,6 +51,8 @@ function setup() {
 const buttons = (el: HTMLElement) => [...el.querySelectorAll('button')];
 const byText = (el: HTMLElement, text: string) =>
   buttons(el).find((b) => b.textContent?.trim() === text) as HTMLButtonElement;
+const byTitle = (el: HTMLElement, title: string) =>
+  buttons(el).find((b) => b.title === title) as HTMLButtonElement;
 
 beforeEach(() => localStorage.clear());
 
@@ -169,7 +171,7 @@ describe('SongView history in a shared library', () => {
     fixture.componentRef.setInput('song', entry);
     await fixture.whenStable();
     const el = fixture.nativeElement as HTMLElement;
-    byText(el, 'Historie').click();
+    byTitle(el, 'Historie').click();
     await fixture.whenStable();
     await new Promise((r) => setTimeout(r));
     await fixture.whenStable();
@@ -207,7 +209,7 @@ describe('SongView history in a shared library', () => {
     await fixture.whenStable();
     expect(el.querySelector('.sync')?.textContent).toBe('Čeká na připojení');
     const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true);
-    byText(el, 'Smazat').click();
+    byTitle(el, 'Smazat').click();
     expect(confirmSpy.mock.calls[0]?.[0]).toContain('půjde obnovit z koše');
     expect(store.songDoc(LIB, id)).toMatchObject({ deleted: true });
     confirmSpy.mockRestore();

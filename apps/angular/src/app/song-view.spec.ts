@@ -56,7 +56,7 @@ describe('SongView', () => {
     const { fixture, el, chords, click } = await mount(song('1', '[E]x'));
     await click('Transponovat nahoru');
     expect(chords()).toEqual(['F']);
-    [...el.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Reset')?.click();
+    [...el.querySelectorAll('button')].find((b) => b.title === 'Reset transpozice')?.click();
     await fixture.whenStable();
     expect(chords()).toEqual(['E']);
 
@@ -88,26 +88,33 @@ describe('SongView', () => {
     expect(el.querySelector('.subtitle')).toBeNull();
   });
 
-  it('prints the song via the browser print dialog and restores the document title', async () => {
+  it('exports the song as a one-page PDF file', async () => {
     const { el, fixture } = await mount(song('1', '[C]x'));
-    const print = vi.fn();
-    const originalTitle = document.title;
-    document.title = 'Song Presenter';
-    vi.stubGlobal('print', print);
-    try {
-      const button = [...el.querySelectorAll('button')].find(
-        (b) => b.textContent?.trim() === 'Tisk / PDF',
-      ) as HTMLButtonElement;
-      button.click();
-      await fixture.whenStable();
-      expect(print).toHaveBeenCalledOnce();
-      expect(document.title).toBe('T1');
-      window.dispatchEvent(new Event('afterprint'));
-      expect(document.title).toBe('Song Presenter');
-    } finally {
-      document.title = originalTitle;
-      vi.unstubAllGlobals();
-    }
+    const save = vi.fn();
+    const addImage = vi.fn();
+    const ctor = vi.fn().mockImplementation(function (this: unknown) {
+      return { addImage, save };
+    });
+    const toDataURL = vi.fn(() => 'data:image/jpeg;base64,xxx');
+    const html2canvas = vi.fn(async () => ({ toDataURL }) as unknown as HTMLCanvasElement);
+
+    (fixture.componentInstance as unknown as { pdfLibs: () => Promise<unknown> }).pdfLibs =
+      async () => ({
+        jsPDF: ctor,
+        html2canvas,
+      });
+
+    const button = [...el.querySelectorAll('button')].find(
+      (b) => b.title === 'Exportovat PDF',
+    ) as HTMLButtonElement;
+    button.click();
+    await fixture.whenStable();
+    await new Promise((r) => setTimeout(r, 0));
+
+    expect(html2canvas).toHaveBeenCalledOnce();
+    expect(ctor).toHaveBeenCalledOnce();
+    expect(addImage).toHaveBeenCalledOnce();
+    expect(save).toHaveBeenCalledWith('t1.pdf');
   });
 });
 

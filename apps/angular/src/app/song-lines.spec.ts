@@ -71,7 +71,7 @@ describe('SongLines', () => {
   it('keeps a chord without text (instrumental) as its own segment', async () => {
     const el = await render('[F#m7]');
     expect(el.querySelector('.chord')?.textContent).toBe('F#m7');
-    expect(el.querySelector('.text')?.textContent).toBe('');
+    expect(el.querySelector('.text')?.textContent?.trim()).toBe('');
   });
 
   it('renders comment lines as section headings and hides other directives', async () => {
@@ -113,5 +113,18 @@ describe('SongLines', () => {
       ['Sloka', 2],
       ['Refrén', 1],
     ]);
+  });
+
+  it('renders web addresses and {link:} directives as links opening in a new tab', async () => {
+    const el = await render(
+      '{c:V1}\n[C]ahoj\nhttps://www.youtube.com/watch?v=Xy7Qw2\n{link: https://youtu.be/Lm4Rt9}\nprosím http://a.example/p.',
+    );
+    const links = [...el.querySelectorAll('a')];
+    expect(links.map((a) => a.getAttribute('href'))).toEqual([
+      'https://www.youtube.com/watch?v=Xy7Qw2',
+      'https://youtu.be/Lm4Rt9',
+      'http://a.example/p',
+    ]);
+    expect(links.every((a) => a.target === '_blank' && a.rel.includes('noopener'))).toBe(true);
   });
 });

@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, effect, inject, signal, untracked } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  effect,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
 import { AuthService } from './auth';
 import { ConflictDialog } from './conflict-dialog';
 import { ImportDialog } from './import-dialog';
@@ -51,7 +58,11 @@ export class App {
             this.library.activePlaylistId.set(playlistId);
           }
         }
-        if (songId && this.library.selectedId() !== songId && session.entries().some((s) => s.id === songId)) {
+        if (
+          songId &&
+          this.library.selectedId() !== songId &&
+          session.entries().some((s) => s.id === songId)
+        ) {
           this.library.select(songId);
           this.editing.set(false);
         }

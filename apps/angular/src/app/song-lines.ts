@@ -1,5 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import type { Segment, Song } from '@song-presenter/core';
+import { linkify } from './linkify';
+
+const LINK_DIRECTIVES = new Set(['link', 'url', 'youtube']);
 
 /** Renders a parsed song with each chord stacked above the text segment it belongs to. */
 @Component({
@@ -17,7 +20,7 @@ import type { Segment, Song } from '@song-presenter/core';
             @for (segment of line; track $index) {
               <span class="segment">
                 <span class="chord">{{ segment.chord }}</span>
-                <span class="text">{{ segment.text }}</span>
+                <span class="text">@for (part of parts(segment.text); track $index) {@if (part.href) {<a [href]="part.href" target="_blank" rel="noopener noreferrer">{{ part.text }}</a>} @else {{{ part.text }}}}</span>
               </span>
             } @empty {
               <span class="segment">
@@ -63,6 +66,12 @@ import type { Segment, Song } from '@song-presenter/core';
     .text {
       white-space: pre-wrap;
     }
+    .text a {
+      color: var(--accent);
+      text-decoration: underline;
+      text-transform: none;
+      overflow-wrap: anywhere;
+    }
     :host(.uppercase) .text {
       text-transform: uppercase;
     }
@@ -74,6 +83,8 @@ export class SongLines {
   readonly uppercase = input(false);
 
   /** A heading plus the lyrics lines up to the next heading; kept together when laid out in columns. */
+  protected readonly parts = linkify;
+
   protected readonly sections = computed(() => {
     const sections: { heading: string | null; lines: Segment[][] }[] = [];
     for (const line of this.song().lines) {
@@ -81,6 +92,10 @@ export class SongLines {
       else if (line.kind === 'lyrics') {
         if (!sections.length) sections.push({ heading: null, lines: [] });
         sections[sections.length - 1]?.lines.push(line.segments);
+      } else if (LINK_DIRECTIVES.has(line.name) && line.value) {
+        // `{link: https://…}` is shown as a clickable line.
+        if (!sections.length) sections.push({ heading: null, lines: [] });
+        sections[sections.length - 1]?.lines.push([{ chord: '', text: line.value }]);
       }
     }
     return sections;

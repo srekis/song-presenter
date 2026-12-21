@@ -194,7 +194,6 @@ export class FakeSharedStore extends SharedStore {
     libraryId: string,
     sessionId: string,
     next: (session: import('./shared-store').RemoteSession | null) => void,
-    _error: (e: unknown) => void,
   ): Unsubscribe {
     const path = `libraries/${libraryId}/sessions/${sessionId}`;
     return this.watch(() => {
