@@ -13,6 +13,7 @@ export const en: Messages = {
     untitled: 'Untitled',
     newSongSource: '{title: New song}\n\n{c:Verse}\n',
     fileNameSong: 'song',
+    fileNameSongs: 'songs',
     loading: 'Loading…',
     searchPlaceholder: 'Search titles and lyrics…',
     noSongs: 'No songs',
@@ -41,6 +42,12 @@ export const en: Messages = {
     restoreDemoSongs: 'Restore demo songs',
     renamePlaylistPrompt: 'New playlist name',
     deletePlaylistConfirm: 'Delete playlist "{name}"?',
+    select: 'Select',
+    doneSelecting: 'Done',
+    selectAllVisible: 'Select all',
+    selectedN: 'Selected: {n}',
+    exportZip: 'Export ZIP',
+    print: 'Print',
 
     // Library bar (account, library switcher, sync state)
     signOut: 'Sign out',

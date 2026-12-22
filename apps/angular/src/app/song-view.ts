@@ -32,6 +32,7 @@ import {Library} from './library';
 import type {SongEntry} from './models';
 import {Screen} from './screen';
 import {syncLabelOf} from './shared/conflict';
+import type {PdfLibs} from './song-export';
 import {SongLines} from './song-lines';
 import {isEditableTarget, keyDirection, neighbourId} from './song-navigation';
 import {exportFileName} from './song-utils';
@@ -274,26 +275,7 @@ export class SongView {
     }
 
     /** Overridable in tests to avoid loading real PDF libs. */
-    protected pdfLibs(): Promise<{
-        jsPDF: new (options: {
-            orientation: 'portrait';
-            unit: 'mm';
-            format: 'a4';
-        }) => {
-            addImage(
-                imageData: string,
-                format: string,
-                x: number,
-                y: number,
-                w: number,
-                h: number,
-                alias?: undefined,
-                compression?: 'FAST',
-            ): void;
-            save(filename: string): void;
-        };
-        html2canvas: (element: HTMLElement, options: object) => Promise<HTMLCanvasElement>;
-    }> {
+    protected pdfLibs(): Promise<PdfLibs> {
         return Promise.all([import('jspdf').then((m) => m.jsPDF), import('html2canvas').then((m) => m.default)]).then(
             ([jsPDF, html2canvas]) => ({jsPDF, html2canvas}),
         );
@@ -301,6 +283,9 @@ export class SongView {
 
     protected async exportPdf(): Promise<void> {
         const {jsPDF, html2canvas} = await this.pdfLibs();
+        if (!html2canvas) {
+            throw new Error('html2canvas unavailable');
+        }
         const {page, cleanup} = this.buildPrintPage();
         try {
             const widthPx = Math.round(PrintWidthMm * MmToPx);

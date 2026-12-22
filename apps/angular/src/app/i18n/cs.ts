@@ -14,6 +14,7 @@ export const cs = {
     untitled: 'Bez názvu',
     newSongSource: '{title: Nová píseň}\n\n{c:Sloka}\n',
     fileNameSong: 'pisen',
+    fileNameSongs: 'pisne',
     loading: 'Načítání…',
     searchPlaceholder: 'Hledat v názvech i textech písní…',
     noSongs: 'Žádné písně',
@@ -42,6 +43,12 @@ export const cs = {
     restoreDemoSongs: 'Obnovit ukázkové písně',
     renamePlaylistPrompt: 'Nový název playlistu',
     deletePlaylistConfirm: 'Smazat playlist „{name}“?',
+    select: 'Vybrat',
+    doneSelecting: 'Hotovo',
+    selectAllVisible: 'Vybrat vše',
+    selectedN: 'Vybráno: {n}',
+    exportZip: 'Exportovat ZIP',
+    print: 'Tisk',
 
     // Library bar (account, library switcher, sync state)
     signOut: 'Odhlásit',

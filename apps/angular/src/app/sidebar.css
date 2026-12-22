@@ -68,3 +68,26 @@ li.selected {
     overflow: hidden;
     text-overflow: ellipsis;
 }
+
+.select-bar {
+    align-items: center;
+}
+.sel-count {
+    flex: 1;
+    font-size: 0.85rem;
+}
+.select-actions {
+    gap: 0.35rem;
+}
+.btn-label {
+    font-size: 0.75rem;
+    margin-left: 0.15rem;
+}
+.pick-check {
+    display: flex;
+    align-items: center;
+    padding-left: 0.5rem;
+}
+li.marked {
+    background: color-mix(in srgb, var(--accent) 10%, transparent);
+}

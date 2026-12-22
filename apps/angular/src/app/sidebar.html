@@ -19,7 +19,38 @@
         (change)="onFiles($event)"
       />
     </label>
+    <button type="button" (click)="toggleSelecting()" [attr.aria-pressed]="selecting()">
+      {{ selecting() ? t('doneSelecting') : t('select') }}
+    </button>
   </div>
+  @if (selecting()) {
+  <div class="row select-bar">
+    <span class="muted sel-count">{{ t('selectedN', {n: selectedCount()}) }}</span>
+    <button type="button" (click)="selectAllVisible()">{{ t('selectAllVisible') }}</button>
+  </div>
+  <div class="row select-actions">
+    <button type="button" [disabled]="selectedCount() === 0 || busy()" (click)="exportSpt()" [title]="t('exportSpt')" [attr.aria-label]="t('exportSpt')">
+      <app-icon name="export" />
+    </button>
+    <button type="button" [disabled]="selectedCount() === 0 || busy()" (click)="exportZip()" [title]="t('exportZip')" [attr.aria-label]="t('exportZip')">
+      <app-icon name="export" />
+      <span class="btn-label">ZIP</span>
+    </button>
+    <button type="button" [disabled]="selectedCount() === 0 || busy()" (click)="exportPdf()" [title]="t('exportPdf')" [attr.aria-label]="t('exportPdf')">
+      <app-icon name="pdf" />
+    </button>
+    <button type="button" [disabled]="selectedCount() === 0 || busy()" (click)="printSelected()" [title]="t('print')" [attr.aria-label]="t('print')">
+      <app-icon name="print" />
+    </button>
+  </div>
+  @if (busy()) {
+  <p class="busy" role="status">
+    <span class="spinner" aria-hidden="true"></span>{{ busyLabel() }}
+    @if (busyProgress(); as p) { <span class="muted">{{ p.done }}/{{ p.total }}</span> }
+  </p>
+  @if (busyProgress()) { <div class="progress" aria-hidden="true"></div> }
+  }
+  }
   <div class="row">
     <select
       [attr.aria-label]="t('playlist')"
@@ -64,13 +95,19 @@
 </div>
 <ul class="songs">
   @for (song of library.visible(); track song.id; let first = $first; let last = $last) {
-  <li [class.selected]="song.id === library.selectedId()">
-    <button type="button" class="pick" (click)="pick(song.id)">
+  <li [class.selected]="song.id === library.selectedId()" [class.marked]="selecting() && isSelected(song.id)">
+    @if (selecting()) {
+    <!-- biome-ignore lint/a11y/noLabelWithoutControl: wraps the selection checkbox -->
+    <label class="pick-check">
+      <input type="checkbox" [checked]="isSelected(song.id)" (change)="toggleSelected(song.id)" [attr.aria-label]="song.title" />
+    </label>
+    }
+    <button type="button" class="pick" (click)="selecting() ? toggleSelected(song.id) : pick(song.id)">
       {{ song.title }} @if (song.subtitle) {
       <small class="subtitle">{{ song.subtitle }}</small>
       }
     </button>
-    @if (canReorder()) {
+    @if (canReorder() && !selecting()) {
     <button
       type="button"
       [disabled]="first"
