@@ -1,4 +1,4 @@
-import {computed, Injectable, inject, signal} from '@angular/core';
+import {computed, effect, Injectable, inject, signal, untracked} from '@angular/core';
 import {DemoSongs} from './demo-songs';
 import type {Playlist, StoredSong} from './models';
 import * as pl from './playlist';
@@ -68,6 +68,28 @@ export class Library {
     public readonly hasHiddenDemos = computed(() => !this.session() && this.stored().some((s) => this.isDemo(s.id)));
     /** User songs of the local library (for uploading into a shared one). */
     public readonly localUserSongs = computed(() => this.stored().filter((s) => !(s.hidden || this.isDemo(s.id))));
+
+    /** Library (`local` or the shared id) whose first song was already picked automatically. */
+    private autoSelectedFor: string | null = null;
+
+    public constructor() {
+        // After a library finishes loading, show its first song once; later the user's choice rules.
+        effect(() => {
+            const session = this.session();
+            const ready = session ? session.loaded() : this.loaded() && !this.connecting();
+            const first = this.visible()[0];
+            if (!(ready && first)) {
+                return;
+            }
+            const key = session ? session.libraryId : 'local';
+            untracked(() => {
+                if (this.autoSelectedFor !== key && this.selectedId() === null) {
+                    this.selectedId.set(first.id);
+                }
+                this.autoSelectedFor = key;
+            });
+        });
+    }
 
     public async load(): Promise<void> {
         const [songs, playlists] = await Promise.all([

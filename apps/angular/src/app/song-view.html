@@ -1,4 +1,17 @@
-<header class="toolbar">
+<button
+  type="button"
+  class="tools-toggle"
+  title="Nástroje"
+  aria-label="Nástroje"
+  [attr.aria-expanded]="toolsOpen()"
+  (click)="toolsOpen.set(!toolsOpen())"
+>
+  <app-icon name="tools" />
+</button>
+@if (toolsOpen()) {
+<div class="backdrop" (click)="toolsOpen.set(false)"></div>
+}
+<header class="toolbar" [class.open]="toolsOpen()">
   <div class="tools">
     <label class="fit-toggle" title="Přizpůsobit stránce">
       <input

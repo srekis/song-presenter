@@ -252,3 +252,15 @@ describe('Library playlists', () => {
         expect(library.loaded()).toBe(true);
     });
 });
+
+describe('Library first selection', () => {
+    it('selects the first song once after loading and respects a later deselection', async () => {
+        const {create} = setup();
+        const library = await create();
+        TestBed.tick();
+        expect(library.selectedId()).toBe('demo:x');
+        library.select(null);
+        TestBed.tick();
+        expect(library.selectedId()).toBeNull();
+    });
+});

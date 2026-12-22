@@ -13,6 +13,10 @@
     background: var(--bg);
     border-bottom: 1px solid var(--border);
 }
+.tools-toggle,
+.backdrop {
+    display: none;
+}
 .heading {
     flex: none;
     padding: 0.6rem 1.25rem;
@@ -85,7 +89,47 @@ button.live-stop {
     color: #c62828;
 }
 
+@media (max-width: 700px) {
+    .tools-toggle {
+        display: inline-flex;
+        position: fixed;
+        top: 0.4rem;
+        right: 0.75rem;
+        z-index: 1;
+    }
+    .toolbar {
+        position: fixed;
+        inset: 0 0 0 auto;
+        width: min(20rem, 85vw);
+        z-index: 3;
+        overflow-y: auto;
+        border-bottom: 0;
+        border-left: 1px solid var(--border);
+        transform: translateX(100%);
+        visibility: hidden;
+        transition:
+            transform 0.2s,
+            visibility 0.2s;
+    }
+    .toolbar.open {
+        transform: none;
+        visibility: visible;
+    }
+    .backdrop {
+        display: block;
+        position: fixed;
+        inset: 0;
+        z-index: 2;
+        background: rgb(0 0 0 / 0.4);
+    }
+}
+
 @media print {
+    .tools-toggle,
+    .backdrop {
+        /* biome-ignore lint/complexity/noImportantStyles: the exported page must override the on-screen layout */
+        display: none !important;
+    }
     @page {
         size: A4 portrait;
         margin: 10mm;

@@ -142,6 +142,8 @@ export class SongView {
     });
 
     protected readonly historyOpen = signal(false);
+    /** Whether the toolbar drawer is open (narrow screens only). */
+    protected readonly toolsOpen = signal(false);
     protected readonly syncLabel = computed(() => {
         const session = this.library.session();
         return session ? SyncLabels[session.songSync(this.song().id)] : '';

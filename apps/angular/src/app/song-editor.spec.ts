@@ -54,6 +54,10 @@ describe('SongEditor', () => {
             beginEdit: () => editing.set(''),
             endEdit: () => undefined,
             remoteAhead: () => false,
+            loaded: () => false,
+            entries: () => [],
+            playlists: () => [],
+            libraryId: 'L',
             setDraft: (_id: string, text: string) => {
                 calls++;
                 const current = editing(); // tracked read, as in the real session
