@@ -1,0 +1,23 @@
+<div class="modal-backdrop" (click)="closed.emit()">
+  <div
+    class="modal help-modal"
+    role="dialog"
+    aria-modal="true"
+    [attr.aria-label]="t('helpTitle')"
+    (click)="$event.stopPropagation()"
+  >
+    <div class="head">
+      <h2>{{ t('helpTitle') }}</h2>
+      <button type="button" class="close" (click)="closed.emit()" [attr.aria-label]="t('close')">✕</button>
+    </div>
+    @if (docsUrl(); as url) {
+    <iframe
+      title="Song Presenter documentation"
+      [src]="url"
+      [attr.aria-label]="t('helpTitle')"
+    ></iframe>
+    } @else {
+    <p class="muted">{{ t('loading') }}</p>
+    }
+  </div>
+</div>

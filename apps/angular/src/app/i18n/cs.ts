@@ -101,6 +101,8 @@ export const cs = {
     hideDemoConfirm: 'Skrýt ukázkovou píseň „{title}“?',
     deleteSharedSongConfirm: 'Smazat píseň (půjde obnovit z koše) „{title}“?',
     leaderFallback: 'Vedoucí',
+    help: 'Nápověda',
+    helpTitle: 'Nápověda k aplikaci',
 
     // Song editor
     sourceLabel: 'Zdroj písně (.spt)',

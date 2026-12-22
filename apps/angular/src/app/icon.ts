@@ -16,6 +16,7 @@ const Paths = {
     hide: 'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z|M3 3l18 18',
     remove: 'M5 12h14',
     tools: 'M4 21v-7|M4 10V3|M12 21v-9|M12 8V3|M20 21v-5|M20 12V3|M1 14h6|M9 8h6|M17 16h6',
+    help: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z|M9.1 9a3 3 0 0 1 5.8 1c0 2-3 2.5-3 4|M12 17.5h.01',
 } as const;
 
 export type IconName = keyof typeof Paths;

@@ -1,0 +1,509 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Song Presenter — Complete Application Documentation</title>
+  <meta name="description" content="User documentation for Song Presenter: .spt songs, presentation, chord transposition, playlists, import, shared libraries, live sessions and export.">
+  <style>
+    :root {
+      --blue: #1e3a8a;
+      --blue-soft: #eef2ff;
+      --red: #b4231a;
+      --ink: #1b1d27;
+      --muted: #5c6274;
+      --line: #e2e5ef;
+      --bg: #f7f8fc;
+      --card: #ffffff;
+      --code: #f1f3f8;
+      --ok: #0f766e;
+      --warn: #b45309;
+      --err: #b4231a;
+      --radius: 12px;
+      --shadow: 0 1px 3px rgba(27, 29, 39, .06), 0 8px 24px rgba(27, 29, 39, .04);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font: 16px/1.65 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+    a { color: var(--blue); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .9em; }
+    code { background: var(--code); padding: .12em .38em; border-radius: 5px; }
+    pre {
+      background: #171b2b;
+      color: #eef2ff;
+      padding: 16px 18px;
+      border-radius: var(--radius);
+      overflow-x: auto;
+      line-height: 1.5;
+    }
+    pre code { background: none; padding: 0; color: inherit; }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--blue);
+      color: #fff;
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      box-shadow: 0 2px 10px rgba(0,0,0,.12);
+    }
+    .topbar strong { font-size: 1.15rem; letter-spacing: .01em; }
+    .topbar .tag { opacity: .8; font-size: .88rem; }
+    .topbar .spacer { flex: 1; }
+    .topbar a { color: #fff; border: 1px solid rgba(255,255,255,.45); padding: 5px 12px; border-radius: 999px; font-size: .88rem; }
+    .topbar a:hover { background: rgba(255,255,255,.12); text-decoration: none; }
+    .lang-switch { display: inline-flex; border: 1px solid rgba(255,255,255,.5); border-radius: 999px; overflow: hidden; font-size: .85rem; }
+    .lang-switch a { border: 0; border-radius: 0; padding: 5px 12px; }
+    .lang-switch a[aria-current="true"] { background: #fff; color: var(--blue); font-weight: 700; }
+    .lang-switch a[aria-current="true"]:hover { background: #fff; text-decoration: none; }
+    .menu-btn { display: none; background: transparent; border: 1px solid rgba(255,255,255,.5); color: #fff; border-radius: 8px; padding: 5px 10px; font-size: 1rem; cursor: pointer; }
+    .layout { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 28px; max-width: 1280px; margin: 0 auto; padding: 28px 24px 80px; }
+    nav.toc {
+      position: sticky;
+      top: 76px;
+      align-self: start;
+      max-height: calc(100vh - 96px);
+      overflow-y: auto;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 16px 12px;
+      box-shadow: var(--shadow);
+    }
+    nav.toc h2 { font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 0 8px 10px; }
+    nav.toc a { display: block; padding: 6px 10px; border-radius: 8px; color: var(--ink); font-size: .92rem; }
+    nav.toc a:hover { background: var(--blue-soft); text-decoration: none; }
+    nav.toc a.active { background: var(--blue); color: #fff; font-weight: 600; }
+    main { min-width: 0; }
+    .hero {
+      background: linear-gradient(135deg, var(--blue), #2f4fb8);
+      color: #fff;
+      border-radius: 16px;
+      padding: 30px 34px;
+      box-shadow: var(--shadow);
+    }
+    .hero h1 { margin: 0 0 10px; font-size: clamp(1.7rem, 3vw, 2.3rem); line-height: 1.2; }
+    .hero p { margin: 0; max-width: 70ch; opacity: .95; }
+    .hero .badges { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 18px; }
+    .badge { background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.3); border-radius: 999px; padding: 3px 11px; font-size: .82rem; }
+    section {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 26px 30px;
+      margin-top: 22px;
+      box-shadow: var(--shadow);
+      scroll-margin-top: 84px;
+    }
+    section > h2 { margin: 0 0 14px; font-size: 1.45rem; color: var(--blue); border-bottom: 2px solid var(--blue-soft); padding-bottom: 8px; }
+    section h3 { margin: 22px 0 8px; font-size: 1.1rem; }
+    section h4 { margin: 16px 0 6px; font-size: 1rem; color: var(--muted); }
+    p { margin: 0 0 12px; }
+    ul, ol { margin: 0 0 14px; padding-left: 22px; }
+    li { margin: 5px 0; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin: 16px 0; }
+    .card { border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; background: #fcfdff; }
+    .card strong { display: block; color: var(--blue); margin-bottom: 4px; }
+    .card p { margin: 0; font-size: .93rem; color: var(--muted); }
+    .table-wrap { overflow-x: auto; }
+    table { border-collapse: collapse; width: 100%; margin: 12px 0 18px; font-size: .94rem; }
+    th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    th { background: var(--blue-soft); color: var(--blue); font-weight: 650; white-space: nowrap; }
+    tr:last-child td { border-bottom: 0; }
+    .note, .tip, .warn {
+      border-left: 4px solid var(--blue);
+      background: var(--blue-soft);
+      padding: 12px 16px;
+      border-radius: 0 8px 8px 0;
+      margin: 14px 0;
+    }
+    .tip { border-color: var(--ok); background: #ecfdf5; }
+    .warn { border-color: var(--warn); background: #fffbeb; }
+    .note p:last-child, .tip p:last-child, .warn p:last-child { margin-bottom: 0; }
+    .kbd { display: inline-block; border: 1px solid #c7ccda; border-bottom-width: 2px; border-radius: 5px; padding: 1px 7px; background: #fff; font: .85em/1.4 ui-monospace, monospace; }
+    .steps { counter-reset: step; list-style: none; padding-left: 0; }
+    .steps > li { counter-increment: step; position: relative; padding-left: 42px; margin: 10px 0; }
+    .steps > li::before {
+      content: counter(step);
+      position: absolute; left: 0; top: 1px;
+      width: 28px; height: 28px; border-radius: 50%;
+      background: var(--blue); color: #fff;
+      display: grid; place-items: center; font-size: .85rem; font-weight: 700;
+    }
+    .pill { display: inline-block; font-size: .78rem; font-weight: 650; border-radius: 999px; padding: 2px 9px; }
+    .pill.ok { color: var(--ok); background: #d1fae5; }
+    .pill.warn { color: var(--warn); background: #fef3c7; }
+    .pill.err { color: var(--err); background: #fee2e2; }
+    .pill.js { color: var(--blue); background: var(--blue-soft); }
+    footer { text-align: center; color: var(--muted); font-size: .88rem; padding: 20px; }
+    @media (max-width: 900px) {
+      .menu-btn { display: inline-block; }
+      .layout { display: block; padding: 18px 14px 60px; }
+      nav.toc { display: none; position: static; max-height: none; margin-bottom: 18px; }
+      nav.toc.open { display: block; }
+      section { padding: 20px 18px; }
+      .hero { padding: 22px 20px; }
+    }
+    @media print {
+      .topbar, nav.toc, .menu-btn { display: none !important; }
+      body { background: #fff; font-size: 11pt; }
+      .layout { display: block; max-width: none; padding: 0; }
+      section { break-inside: avoid-page; box-shadow: none; border: 0; border-top: 1px solid #ccc; border-radius: 0; padding: 10px 0; margin: 0; }
+      .hero { background: #fff; color: #000; box-shadow: none; border-bottom: 2px solid #000; border-radius: 0; padding: 0 0 10px; }
+      pre { background: #f3f3f3; color: #000; border: 1px solid #ccc; }
+    }
+  </style>
+</head>
+<body>
+<header class="topbar">
+  <button class="menu-btn" id="menuBtn" type="button" aria-label="Show table of contents">☰</button>
+  <strong>Song Presenter</strong>
+  <span class="tag">Complete user documentation</span>
+  <span class="spacer"></span>
+  <span class="lang-switch" role="group" aria-label="Documentation language / Jazyk dokumentace">
+    <a href="app-documentation.html" lang="cs">Čeština</a>
+    <a href="app-documentation.en.html" aria-current="true" lang="en">English</a>
+  </span>
+  <a href="https://srekis.github.io/song-presenter/" target="_blank" rel="noopener">Open app ↗</a>
+</header>
+
+<div class="layout">
+  <nav class="toc" id="toc" aria-label="Table of contents">
+    <h2>Contents</h2>
+    <a href="#prehled">Overview</a>
+    <a href="#start">Quick start &amp; installation</a>
+    <a href="#rozhrani">Interface &amp; controls</a>
+    <a href="#format">Song format (.spt)</a>
+    <a href="#knihovna">Libraries &amp; sharing</a>
+    <a href="#seznam">Song list &amp; playlists</a>
+    <a href="#import">Importing songs &amp; playlists</a>
+    <a href="#prezentace">Presenting a song</a>
+    <a href="#ziva-relace">Live session</a>
+    <a href="#export">Export, print &amp; bulk actions</a>
+    <a href="#jazyk">UI language</a>
+    <a href="#klavesy">Keyboard &amp; gestures</a>
+    <a href="#architektura">Technical background</a>
+    <a href="#faq">Troubleshooting</a>
+  </nav>
+
+  <main>
+    <div class="hero">
+      <h1>Song Presenter</h1>
+      <p>A viewer, presenter and editor for songs with chords. Songs are stored in a simple plain-text <code>.spt</code> format; the app can transpose chords, fit a song onto one screen, share it with a closed group and bulk-export it to PDF, ZIP or print.</p>
+      <div class="badges">
+        <span class="badge">iOS · Android · Windows · Linux</span>
+        <span class="badge">Installable PWA</span>
+        <span class="badge">Offline-first</span>
+        <span class="badge">Czech / English</span>
+      </div>
+    </div>
+
+    <section id="prehled">
+      <h2>1. Overview</h2>
+      <p>The app is designed for displaying lyrics with chords in front of a band, choir or during personal practice. It works completely without an account in the <strong>local library</strong>; optionally, songs can be shared with a closed group in a <strong>shared library</strong> hosted on Firebase.</p>
+      <div class="grid">
+        <div class="card"><strong>Lyrics with chords</strong><p>Chords positioned above syllables, semitone transposition, capital letters and automatic font/column fitting to one screen.</p></div>
+        <div class="card"><strong>Library &amp; playlists</strong><p>Search in titles and lyrics, own songs, demo songs, playlists with manual ordering and bulk import.</p></div>
+        <div class="card"><strong>Editor with preview</strong><p>Edit the <code>.spt</code> source with a live preview, unsaved-change warnings and conflict resolution.</p></div>
+        <div class="card"><strong>Sharing &amp; history</strong><p>Invite links valid for 7 days, owner/editor roles, revision history for every save, trash and restore.</p></div>
+        <div class="card"><strong>Live session</strong><p>“Follow the leader” – other devices automatically switch song, playlist and transposition in real time.</p></div>
+        <div class="card"><strong>Export &amp; printing</strong><p>Single or bulk: <code>.spt</code>, ZIP, one combined PDF of selected songs (rendered in parallel using 5 workers) and print view.</p></div>
+      </div>
+    </section>
+
+    <section id="start">
+      <h2>2. Quick start &amp; installation</h2>
+      <ol class="steps">
+        <li>Open the app at <a href="https://srekis.github.io/song-presenter/" target="_blank" rel="noopener">srekis.github.io/song-presenter</a> in your browser.</li>
+        <li>Start immediately without signing in – songs are stored in the local library on your device (<code>IndexedDB</code>).</li>
+        <li>Add songs with <strong>Import</strong>, by dragging files onto the window, or with <strong>New song</strong>.</li>
+        <li>Click a song in the left panel to display it; use arrow keys or swipes to move between songs.</li>
+        <li>To install it on your desktop or home screen, choose “Install app” in your browser (PWA, <code>standalone</code> / <code>fullscreen</code> display). The installed app works offline and hides browser chrome on iPhone.</li>
+      </ol>
+      <div class="tip"><p><strong>Tip:</strong> Demo songs are available on first launch. If you hide them, you can restore them anytime with <strong>Restore demo songs</strong> at the bottom of the song list.</p></div>
+    </section>
+
+    <section id="rozhrani">
+      <h2>3. Interface &amp; controls</h2>
+      <p>The interface consists of a top bar, a left sidebar (song list) and the main area showing either the presented song or the editor. On narrow screens (phones) the sidebar opens via <span class="kbd">☰</span> and closes by tapping the backdrop or selecting a song.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Area</th><th>Contents</th></tr></thead>
+          <tbody>
+            <tr><td>Top bar</td><td>Menu button <span class="kbd">☰</span> and the app name.</td></tr>
+            <tr><td>Sidebar – top</td><td>Account / sign-in, library switcher, sync status, search field, <strong>New song</strong>, <strong>Import</strong>, <strong>Select</strong>, playlist selector and playlist management.</td></tr>
+            <tr><td>Sidebar – list</td><td>Songs (title + subtitle), checkboxes in selection mode, reorder arrows in a playlist, restore demo songs button.</td></tr>
+            <tr><td>Sidebar – footer</td><td>Language switcher <strong>Čeština / English</strong>.</td></tr>
+            <tr><td>Main area</td><td>Song view with toolbar, or editor with source and preview; the toolbar opens/closes via the tools icon.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="format">
+      <h2>4. Song format <code>.spt</code></h2>
+      <p>A song is a plain-text file (ChordPro-like) with the <code>.spt</code> extension. The song title is read from the <code>{title}</code> directive, not from the file name.</p>
+      <pre><code>{title: SAMPLE SONG}
+{subtitle: ARTIST}
+
+{c:V1}
+[EM]TRA [C]LA LA [G]LA[D/F#],
+TRALALA TRALALA
+
+{c:bridge}
+|: LA [G]LA LA, [D/F#]LA LA LA [Em]LA :|</code></pre>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Element</th><th>Meaning</th></tr></thead>
+          <tbody>
+            <tr><td><code>[Chord]</code></td><td>Chord displayed right above the following text. Supports sharps/flats, suffixes (<code>7</code>, <code>maj7</code>, <code>sus4</code>), slash chords (<code>D/F#</code>) and bare uppercase <code>M</code> for minor (<code>EM</code> = <code>Em</code>).</td></tr>
+            <tr><td><code>{title: ...}</code> / <code>{t: ...}</code></td><td>Song title (needed for correct file naming).</td></tr>
+            <tr><td><code>{subtitle: ...}</code> / <code>{st: ...}</code></td><td>Subtitle, e.g. artist or author.</td></tr>
+            <tr><td><code>{c: ...}</code> / <code>{comment: ...}</code></td><td>Section marker (<code>V1</code>, <code>chorus</code>, <code>bridge</code>, …) shown as a heading.</td></tr>
+            <tr><td>Other <code>{name: value}</code></td><td>Directives are preserved unchanged (e.g. <code>link</code>, <code>url</code>, <code>youtube</code> values are shown as text).</td></tr>
+            <tr><td><code>|:</code> and <code>:|</code></td><td>Repeat markers are kept as ordinary text.</td></tr>
+            <tr><td>Blank lines</td><td>Preserved to structure the lyrics.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p><strong>Transposition</strong> changes only chord symbols; lyrics, headings, subtitle and other directives remain untouched. Unrecognized symbols (e.g. <code>N.C.</code>) are left as they are.</p>
+      <p class="note"><strong>Details:</strong> <a href="prd/0001-song-presenter.md">PRD 0001</a> and <code>README.md</code> in the repository root.</p>
+    </section>
+
+    <section id="knihovna">
+      <h2>5. Libraries, account &amp; sharing</h2>
+      <h3>Local library (no sign-in)</h3>
+      <p>The default mode. All songs and playlists stay on your device (offline). No account or internet connection is needed.</p>
+
+      <h3>Shared library (Firebase / Firestore)</h3>
+      <p>To share songs with a closed group, sign in with <strong>Sign in with Google</strong> in the upper part of the sidebar. Firebase is loaded only after signing in.</p>
+      <ol class="steps">
+        <li>In the library switcher choose <strong>New shared library…</strong> and enter a name – you become its owner.</li>
+        <li>Click <strong>Sharing</strong> to open the dialog with invites, members, local song upload and the trash.</li>
+        <li>The owner creates an <strong>invite (valid for 7 days)</strong> and copies the link <code>…/#/join/&lt;code&gt;</code>. The link is shown only immediately after creation; existing invites cannot be listed or revoked later. Invitees may see expired or invalid invites rejected.</li>
+        <li>The invitee signs in with Google, opens the link and confirms <strong>Join</strong> – they become an <em>editor</em> who can edit every song in the library.</li>
+        <li>The owner can remove members; an editor can <strong>Leave library</strong> (rejoining requires a new invite).</li>
+      </ol>
+
+      <h3>Uploading local songs &amp; trash</h3>
+      <ul>
+        <li><strong>Upload local songs to shared library</strong>: pick songs from your local storage; exact duplicates (by title) are skipped. The dialog reports how many were uploaded and skipped.</li>
+        <li><strong>Deleting</strong> a song in a shared library moves it to the <strong>Trash</strong> in the Sharing dialog, where it can be <strong>Restored</strong>.</li>
+        <li><strong>History</strong>: every save creates a new revision. Open <strong>History</strong> from the song toolbar to preview an older version and click <strong>Restore</strong> to save it as the newest version.</li>
+      </ul>
+
+      <h3>Sync, offline &amp; conflicts</h3>
+      <p>A status indicator shows <span class="pill ok">Saved</span>, <span class="pill js">Saving…</span> or <span class="pill warn">Waiting for connection</span>. Edits made offline are stored on the device and sent to the server once the connection returns. If someone else edited the same song meanwhile, a <strong>Conflict</strong> dialog offers:</p>
+      <ul>
+        <li><strong>Keep mine</strong> – your text is saved as a new version on top of theirs; their version stays in history.</li>
+        <li><strong>Take theirs</strong> – your local text is discarded.</li>
+        <li><strong>Compare</strong> – shows the differences (theirs in red, yours in green).</li>
+        <li><strong>Decide later</strong> – the editor stays open so no text is lost; the conflict can be resolved later (including recovered drafts).</li>
+      </ul>
+      <div class="warn"><p><strong>Note:</strong> Sign-in may fail in some environments (for example, a domain not authorized in Firebase). The local library is unaffected.</p></div>
+    </section>
+
+    <section id="seznam">
+      <h2>6. Song list &amp; playlists</h2>
+      <ul>
+        <li><strong>Search</strong>: full-text search across song <em>titles and lyrics</em>. While searching, playlist reordering is temporarily hidden.</li>
+        <li><strong>New song</strong>: creates a song with a <code>{title: New song}</code> template and opens the editor.</li>
+        <li><strong>Import</strong>: opens the import dialog (below); the same dialog appears when files are dropped onto the app.</li>
+        <li><strong>Playlists</strong>: choose from the dropdown (<strong>All songs</strong> or a specific playlist), <strong>＋</strong> creates a new playlist (with song picker), <strong>✎</strong> renames and <strong>🗑</strong> deletes the active playlist.</li>
+        <li><strong>Reordering</strong>: in an active playlist without an active search, use <strong>↑</strong> / <strong>↓</strong> next to a song.</li>
+        <li><strong>Add / remove from playlist</strong>: available in the song toolbar (add to another playlist, remove from the current one).</li>
+      </ul>
+    </section>
+
+    <section id="import">
+      <h2>7. Importing songs &amp; playlists</h2>
+      <p>Import supports <code>.pro</code>, <code>.spt</code>, <code>.txt</code>, <code>.cho</code>, <code>.chordpro</code> and <code>.lst</code> (playlist) files. Select them with <strong>Import</strong> or drag them onto the app window.</p>
+      <h3>Import flow</h3>
+      <ol>
+        <li><strong>Read &amp; validate</strong>: each file gets a status <span class="pill ok">OK</span>, <span class="pill warn">Warning</span> or <span class="pill err">Error</span> with a reason (file too large, empty file, invalid encoding, no lyrics, missing title, duplicate, likely copy or template, etc.).</li>
+        <li>Safe automatic fixes are applied to warnings: conversion from <code>Windows-1250</code>, removal of control characters, deriving a title from the file name.</li>
+        <li><strong>Filters &amp; selection</strong>: chips for <em>All / OK / Warning / Errors</em>, <strong>Select all suitable</strong>, <strong>Clear selection</strong> and <strong>Import selected</strong>.</li>
+        <li><strong>Playlist files</strong>: entries are matched against songs in the library (<em>exact</em>, <em>approximate</em>, <em>suggested</em>, <em>ambiguous</em>, <em>missing</em>, <em>manual</em>); you can pick another song or skip an entry. Duplicate entries in a playlist are removed.</li>
+        <li><strong>Saving</strong>: a summary shows imported, skipped and failed files; when offline, songs wait in a queue and are uploaded once the connection returns.</li>
+        <li>If only playlist files are selected, entries are matched by song title.</li>
+      </ol>
+    </section>
+
+    <section id="prezentace">
+      <h2>8. Presenting a song</h2>
+      <p>The main view displays the title, subtitle and lyrics with chords. The <strong>Tools</strong> icon at the top left opens the toolbar:</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Control</th><th>Function</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Fit to page</strong></td><td>Automatically finds the largest font size and column count (1–3) so the whole song fits one screen without scrolling; shows the computed size in px. Turn it off to set the font size manually with <code>A−</code> / <code>A+</code> and allow scrolling.</td></tr>
+            <tr><td><strong>Capital letters</strong></td><td>Switches song lyrics to uppercase (chord symbols keep their original casing).</td></tr>
+            <tr><td><strong>Transpose</strong> <span class="kbd">♭</span> <span class="kbd">♯</span></td><td>Shifts all chords down / up by one semitone; the reset button restores the original key. Transposition resets when changing songs (or follows the live session leader).</td></tr>
+            <tr><td><strong>Fullscreen</strong></td><td>Toggles fullscreen mode (unavailable e.g. in iPhone Safari; installing the PWA hides browser bars).</td></tr>
+            <tr><td><strong>Keep screen on</strong></td><td>Uses Screen Wake Lock to prevent the display from sleeping during presentation (on by default where supported).</td></tr>
+            <tr><td><strong>Edit</strong></td><td>Opens the editor with <code>.spt</code> source and live preview; includes <strong>Save</strong>, <strong>Cancel</strong> and hints for unsaved changes or remote edits.</td></tr>
+            <tr><td><strong>Export .spt / PDF</strong></td><td>Downloads the current song as a text file or a single-page PDF (see Export).</td></tr>
+            <tr><td><strong>Delete / Hide</strong></td><td>Deletes an own song (moves it to trash in a shared library); hides a demo song.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Switching between songs uses a subtle slide animation (respecting <code>prefers-reduced-motion</code>).</p>
+    </section>
+
+    <section id="ziva-relace">
+      <h2>9. Live session (“follow the leader”)</h2>
+      <p>In a <strong>shared library</strong>, one member can lead a presentation and others can follow:</p>
+      <ul>
+        <li><strong>Present</strong> (in the song toolbar): starts a session; other library members see <strong>Follow: name</strong>.</li>
+        <li>A follower sees <strong>Following: name</strong> – clicking it disconnects. The leader sees <strong>Presenting</strong> and can <strong>Stop leading</strong>.</li>
+        <li>The leader publishes the current <strong>song, playlist and transposition</strong>; followers' views switch automatically (and any editor mode is closed).</li>
+        <li>Manually selecting a song from the list stops following.</li>
+      </ul>
+      <p class="note">Architecture decision: <a href="adr/0005-live-session.md">ADR 0005</a>.</p>
+    </section>
+
+    <section id="export">
+      <h2>10. Export, print &amp; bulk actions</h2>
+      <h3>Single song</h3>
+      <ul>
+        <li><strong>Export .spt</strong> – downloads the song source as <code>&lt;title&gt;.spt</code>.</li>
+        <li><strong>Export PDF</strong> – generates a single-page A4 PDF with heading, chords above lyrics and automatic layout fitting (columns, font size).</li>
+      </ul>
+
+      <h3>Selecting multiple songs</h3>
+      <ol class="steps">
+        <li>Click <strong>Select</strong> in the sidebar (changes to <strong>Done</strong>).</li>
+        <li>Checkboxes appear next to songs; <strong>Select all</strong> marks all currently visible songs (according to the filter / playlist), and a <strong>Selected: n</strong> counter is shown.</li>
+        <li>Choose one of four actions:</li>
+      </ol>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Action</th><th>Output</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Export .spt</strong></td><td>For 1 song, a single <code>.spt</code> file; for multiple songs, one <code>songs-&lt;count&gt;-&lt;date&gt;.spt</code> file containing all songs in sequence.</td></tr>
+            <tr><td><strong>Export ZIP</strong></td><td>An archive <code>songs-&lt;count&gt;-&lt;date&gt;.zip</code> with one separate <code>.spt</code> file per song (duplicate names are disambiguated).</td></tr>
+            <tr><td><strong>Export PDF</strong></td><td>One combined <code>songs-&lt;count&gt;-&lt;date&gt;.pdf</code> with <strong>one A4 page per song</strong> in the original selection order. Pages are rendered <strong>in parallel in up to 5 Web Workers</strong> (bounded by CPU cores) without using the DOM, then assembled into a single PDF. If workers are unavailable, the app falls back to sequential rendering.</td></tr>
+            <tr><td><strong>Print</strong></td><td>Opens a print view in a new window with all selected songs, always one song per page; use the browser's print dialog to print or save as PDF.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>While an action runs, a <strong>spinner with status</strong> is shown, along with <code>done/total</code> progress and a progress bar for PDF export; action buttons are disabled until completion. The UI stays responsive even for large batches.</p>
+      <p class="note">Technical details: <a href="adr/0006-parallel-pdf-export.md">ADR 0006</a>.</p>
+    </section>
+
+    <section id="jazyk">
+      <h2>11. UI language</h2>
+      <p>The interface is available in <strong>Czech</strong> and <strong>English</strong>. Use the switcher in the sidebar footer; the change applies immediately without reloading and is saved on the device (<code>localStorage</code>).</p>
+      <p>On first load the language is detected from the browser: <code>cs</code> / <code>sk</code> → Czech, anything else → English. The document's <code>lang</code> attribute is updated accordingly.</p>
+    </section>
+
+    <section id="klavesy">
+      <h2>12. Keyboard &amp; gestures</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Input</th><th>Action</th></tr></thead>
+          <tbody>
+            <tr><td><span class="kbd">←</span> / <span class="kbd">↑</span></td><td>Previous song in the current visible list (does not wrap to the end).</td></tr>
+            <tr><td><span class="kbd">→</span> / <span class="kbd">↓</span></td><td>Next song in the current visible list.</td></tr>
+            <tr><td>Swipe left / right with a finger</td><td>Previous / next song (single finger, outside buttons and form controls).</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Keys with modifiers (<code>Ctrl</code>, <code>Alt</code>, <code>Meta</code>, <code>Shift</code>) and keys pressed inside a text input, textarea or select are ignored so they do not interfere with typing.</p>
+    </section>
+
+    <section id="architektura">
+      <h2>13. Technical background &amp; links</h2>
+      <ul>
+        <li><strong>Angular + PWA</strong> (Service Worker / <code>ngsw</code>): installable app for iOS, Android, Windows and Linux; deployed to GitHub Pages from <code>main</code> (<a href="adr/0001-technology-choice.md">ADR 0001</a>, <a href="adr/0003-ui-framework.md">ADR 0003</a>).</li>
+        <li><strong><code>packages/core</code></strong>: <code>.spt</code> parser/serializer, chord transposition and font-fitting calculation.</li>
+        <li><strong>Local storage</strong>: songs and playlists in <code>IndexedDB</code>; language and preferences in <code>localStorage</code>; offline queue of pending changes.</li>
+        <li><strong>Firebase Authentication (Google) + Cloud Firestore</strong>: shared libraries, revisions, invites, live session, access control via Firestore rules (<a href="adr/0004-shared-library-firestore.md">ADR 0004</a>, <a href="adr/0005-live-session.md">ADR 0005</a>).</li>
+        <li><strong>Parallel PDF export</strong>: DOM-free <code>OffscreenCanvas</code> renderer in a pool of module Web Workers + final PDF assembly in <code>jsPDF</code> (<a href="adr/0006-parallel-pdf-export.md">ADR 0006</a>).</li>
+        <li><strong>i18n</strong>: typed <code>cs.ts</code> / <code>en.ts</code> dictionaries with a signal for instant switching; <code>pnpm lint</code> prevents hardcoded UI text.</li>
+      </ul>
+      <p>Further documentation: <a href="prd/0001-song-presenter.md">PRD 0001</a>, <a href="../README.md">README.md</a> and the <code>docs/adr/</code>, <code>docs/prd/</code> directories.</p>
+    </section>
+
+    <section id="faq">
+      <h2>14. Troubleshooting</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Situation</th><th>What to do</th></tr></thead>
+          <tbody>
+            <tr><td>A song is missing from the list</td><td>Check the search field and the selected playlist (<strong>All songs</strong>). The song may also be in a shared library rather than the local one.</td></tr>
+            <tr><td>A song does not fit on one screen</td><td>Enable <strong>Fit to page</strong>; if even the smallest font is too big, the view scrolls. Try turning off capital letters or splitting a very long song.</td></tr>
+            <tr><td>Chords are not transposed</td><td>Only recognized chords in <code>[...]</code> are transposed; text notes and unknown symbols are left unchanged.</td></tr>
+            <tr><td>Sign-in fails</td><td>Check your internet connection and the domain authorized in Firebase. The local library works without signing in.</td></tr>
+            <tr><td>Changes are not uploaded</td><td>You are probably offline – status <em>Waiting for connection</em>; changes are sent once the connection returns. Also check membership and permissions in the library.</td></tr>
+            <tr><td>Someone else edited the same song</td><td>A <strong>Conflict</strong> dialog appears: compare the differences and choose to keep yours or take theirs; nothing is lost and older versions remain in history.</td></tr>
+            <tr><td>Import reports warnings</td><td>Check the badges on individual files (encoding, missing title, duplicate, no chords). Use <strong>Select all suitable</strong> to mark the valid files.</td></tr>
+            <tr><td>An invite link does not work</td><td>Invite links are valid for 7 days and can only be used once; the owner can create a new invite in the <strong>Sharing</strong> dialog.</td></tr>
+            <tr><td>The screen sleeps during presentation</td><td>Enable <strong>Keep screen on</strong> in the toolbar (requires browser support for Screen Wake Lock; it may be refused e.g. on low battery).</td></tr>
+            <tr><td>PDF export takes a while</td><td>Large batches are rendered across several workers with progress reporting; the final assembly and download of a big file may still take a moment.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer>Song Presenter · application documentation · derived from the source code and <code>docs/</code> specifications</footer>
+  </main>
+</div>
+
+<script>
+  const menuBtn = document.getElementById('menuBtn');
+  const toc = document.getElementById('toc');
+  menuBtn.addEventListener('click', () => toc.classList.toggle('open'));
+
+  const links = [...toc.querySelectorAll('a')];
+  const sections = links.map((a) => document.querySelector(a.getAttribute('href'))).filter(Boolean);
+  const updateActive = () => {
+    const y = window.scrollY + 120;
+    let current = sections[0];
+    for (const section of sections) {
+      if (section.offsetTop <= y) current = section;
+    }
+    for (const link of links) {
+      link.classList.toggle('active', link.getAttribute('href') === '#' + current?.id);
+    }
+  };
+  window.addEventListener('scroll', updateActive, {passive: true});
+  toc.addEventListener('click', (e) => {
+    if (e.target instanceof HTMLAnchorElement) toc.classList.remove('open');
+  });
+  updateActive();
+
+  if (window.self !== window.top) {
+    // Embedded in the app's help dialog: point repository links to GitHub and pass actions to the parent.
+    for (const a of document.querySelectorAll('a[href$=".md"]')) {
+      const href = a.getAttribute('href');
+      const path = href.startsWith('../') ? href.slice(3) : 'docs/' + href;
+      a.href = 'https://github.com/srekis/song-presenter/blob/main/' + path;
+      a.target = '_blank';
+      a.rel = 'noopener';
+    }
+    for (const a of document.querySelectorAll('.lang-switch a')) {
+      a.addEventListener('click', (e) => {
+        e.preventDefault();
+        const code = a.lang || (a.getAttribute('href')?.includes('.en.') ? 'en' : 'cs');
+        if (location.origin !== 'null') window.parent.postMessage('help-language:' + code, location.origin);
+      });
+    }
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && location.origin !== 'null') {
+        window.parent.postMessage('close-help', location.origin);
+      }
+    });
+  }
+</script>
+</body>
+</html>

@@ -141,6 +141,14 @@
     >
       <app-icon [name]="song().demo ? 'hide' : 'trash'" />
     </button>
+    <button
+      type="button"
+      [title]="t('help')"
+      [attr.aria-label]="t('help')"
+      (click)="helpOpen.set(true)"
+    >
+      <app-icon name="help" />
+    </button>
     @if (library.activePlaylist(); as playlist) {
     <button
       type="button"
@@ -191,4 +199,7 @@
   (restore)="restoreRevision($event)"
   (closed)="historyOpen.set(false)"
 />
+}
+@if (helpOpen()) {
+  <app-help-dialog (closed)="helpOpen.set(false)" />
 }

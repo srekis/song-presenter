@@ -27,7 +27,8 @@
                         ],
                         "styles": ["src/styles.css"],
                         "loader": {
-                            ".spt": "text"
+                            ".spt": "text",
+                            ".html": "text"
                         }
                     },
                     "configurations": {

@@ -1,6 +1,7 @@
-import {TestBed} from '@angular/core/testing';
+import {type ComponentFixture, TestBed} from '@angular/core/testing';
 import {DemoSongs} from './demo-songs';
 import {type FitEnvironment, FitEnvironmentToken} from './fit-layout';
+import {setLanguage} from './i18n/i18n';
 import {Library} from './library';
 import {MemoryStorage} from './memory-storage';
 import type {SongEntry} from './models';
@@ -114,6 +115,90 @@ describe('SongView', () => {
         expect(ctor).toHaveBeenCalledOnce();
         expect(addImage).toHaveBeenCalledOnce();
         expect(save).toHaveBeenCalledWith('t1.pdf');
+    });
+});
+
+describe('SongView help dialog', () => {
+    let blobs: Array<Blob>;
+    let createObjectURL: typeof URL.createObjectURL;
+
+    beforeEach(() => {
+        blobs = [];
+        createObjectURL = URL.createObjectURL;
+        URL.createObjectURL = (blob: Blob) => {
+            blobs.push(blob);
+            return `blob:help-doc-${blobs.length}`;
+        };
+    });
+
+    afterEach(() => {
+        URL.createObjectURL = createObjectURL;
+    });
+
+    const settle = async (fixture: ComponentFixture<SongView>) => {
+        await new Promise((r) => setTimeout(r, 0));
+        await new Promise((r) => setTimeout(r, 0));
+        await fixture.whenStable();
+    };
+
+    it('opens the full documentation from the toolbar and closes with the button, backdrop or Escape', async () => {
+        const {el, fixture, click} = await mount(song('1', '[C]x'));
+        expect(el.querySelector('[aria-label="Nápověda"]')).toBeTruthy();
+        const dialog = () => el.querySelector('[role="dialog"]');
+        expect(dialog()).toBeNull();
+
+        await click('Nápověda');
+        await settle(fixture);
+        expect(dialog()?.getAttribute('aria-label')).toBe('Nápověda k aplikaci');
+        expect(dialog()?.querySelector('iframe')?.getAttribute('src')).toBe('blob:help-doc-1');
+        expect(await blobs[0]?.text()).toContain('<html lang="cs">');
+
+        (dialog()?.querySelector('.close') as HTMLButtonElement | null)?.click();
+        await fixture.whenStable();
+        expect(dialog()).toBeNull();
+
+        await click('Nápověda');
+        el.querySelector('.modal-backdrop')?.dispatchEvent(new MouseEvent('click', {bubbles: true}));
+        await fixture.whenStable();
+        expect(dialog()).toBeNull();
+
+        await click('Nápověda');
+        document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true}));
+        await fixture.whenStable();
+        expect(dialog()).toBeNull();
+    });
+
+    it('shows the English documentation when the UI language is English', async () => {
+        const {el, fixture, click} = await mount(song('1', '[C]x'));
+        try {
+            setLanguage('en');
+            await fixture.whenStable();
+            await click('Help');
+            await settle(fixture);
+            expect(el.querySelector('[role="dialog"]')?.getAttribute('aria-label')).toBe('App help');
+            expect(el.querySelector('[role="dialog"] iframe')?.getAttribute('src')).toBe('blob:help-doc-1');
+            expect(await blobs[0]?.text()).toContain('<html lang="en">');
+        } finally {
+            setLanguage('cs');
+        }
+    });
+
+    it('follows the language switch inside the documentation and closes on its message', async () => {
+        const {el, fixture, click} = await mount(song('1', '[C]x'));
+        try {
+            await click('Nápověda');
+            await settle(fixture);
+            window.dispatchEvent(new MessageEvent('message', {data: 'help-language:en', origin: location.origin}));
+            await settle(fixture);
+            expect(el.querySelector('[aria-label="Help"]')).toBeTruthy();
+            expect(await blobs[1]?.text()).toContain('<html lang="en">');
+
+            window.dispatchEvent(new MessageEvent('message', {data: 'close-help', origin: location.origin}));
+            await fixture.whenStable();
+            expect(el.querySelector('[role="dialog"]')).toBeNull();
+        } finally {
+            setLanguage('cs');
+        }
     });
 });
 
@@ -418,6 +503,15 @@ describe('SongView navigation', () => {
         key('ArrowLeft');
         expect(library.selectedId()).toBe('a');
         expect(key('PageDown').defaultPrevented).toBe(false);
+    });
+
+    it('does not switch songs with arrow keys while the help dialog is open', async () => {
+        const {fixture, library, key} = await mountList('b');
+        const el = fixture.nativeElement as HTMLElement;
+        (el.querySelector('[aria-label="Nápověda"]') as HTMLButtonElement).click();
+        await fixture.whenStable();
+        expect(key('ArrowRight').defaultPrevented).toBe(false);
+        expect(library.selectedId()).toBe('b');
     });
 
     it('moves with ArrowDown and ArrowUp as well', async () => {

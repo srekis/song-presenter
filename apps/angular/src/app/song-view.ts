@@ -24,6 +24,7 @@ import {
     observeResize,
     runFit,
 } from './fit-layout';
+import {HelpDialog} from './help-dialog';
 import {HistoryDialog} from './history-dialog';
 import type {MessageKey} from './i18n/cs';
 import {t} from './i18n/i18n';
@@ -51,7 +52,7 @@ const MmToPx = 96 / 25.4;
 @Component({
     selector: 'app-song-view',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [SongLines, HistoryDialog, Icon],
+    imports: [SongLines, HistoryDialog, HelpDialog, Icon],
     templateUrl: './song-view.html',
     styleUrl: './song-view.css',
     host: {'(document:keydown)': 'onKeydown($event)'},
@@ -146,6 +147,7 @@ export class SongView {
     });
 
     protected readonly historyOpen = signal(false);
+    protected readonly helpOpen = signal(false);
     /** Whether the toolbar drawer is open (narrow screens only). */
     protected readonly toolsOpen = signal(false);
     protected readonly syncLabel = computed(() => {
@@ -205,7 +207,7 @@ export class SongView {
 
     protected onKeydown(event: KeyboardEvent): void {
         const direction = keyDirection(event);
-        if (direction === null || isEditableTarget(event.target)) {
+        if (direction === null || isEditableTarget(event.target) || this.helpOpen()) {
             return;
         }
         if (this.navigate(direction)) {

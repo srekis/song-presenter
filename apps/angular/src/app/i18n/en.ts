@@ -100,6 +100,8 @@ export const en: Messages = {
     hideDemoConfirm: 'Hide the demo song "{title}"?',
     deleteSharedSongConfirm: 'Delete song (it can be restored from the trash) "{title}"?',
     leaderFallback: 'Leader',
+    help: 'Help',
+    helpTitle: 'App help',
 
     // Song editor
     sourceLabel: 'Song source (.spt)',

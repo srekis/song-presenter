@@ -1,0 +1,509 @@
+<!doctype html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Song Presenter — kompletní dokumentace aplikace</title>
+  <meta name="description" content="Uživatelská dokumentace aplikace Song Presenter: písně .spt, prezentace, transpozice, playlisty, import, sdílená knihovna, živá relace a export.">
+  <style>
+    :root {
+      --blue: #1e3a8a;
+      --blue-soft: #eef2ff;
+      --red: #b4231a;
+      --ink: #1b1d27;
+      --muted: #5c6274;
+      --line: #e2e5ef;
+      --bg: #f7f8fc;
+      --card: #ffffff;
+      --code: #f1f3f8;
+      --ok: #0f766e;
+      --warn: #b45309;
+      --err: #b4231a;
+      --radius: 12px;
+      --shadow: 0 1px 3px rgba(27, 29, 39, .06), 0 8px 24px rgba(27, 29, 39, .04);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font: 16px/1.65 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+    a { color: var(--blue); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .9em; }
+    code { background: var(--code); padding: .12em .38em; border-radius: 5px; }
+    pre {
+      background: #171b2b;
+      color: #eef2ff;
+      padding: 16px 18px;
+      border-radius: var(--radius);
+      overflow-x: auto;
+      line-height: 1.5;
+    }
+    pre code { background: none; padding: 0; color: inherit; }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--blue);
+      color: #fff;
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      box-shadow: 0 2px 10px rgba(0,0,0,.12);
+    }
+    .topbar strong { font-size: 1.15rem; letter-spacing: .01em; }
+    .topbar .tag { opacity: .8; font-size: .88rem; }
+    .topbar .spacer { flex: 1; }
+    .topbar a { color: #fff; border: 1px solid rgba(255,255,255,.45); padding: 5px 12px; border-radius: 999px; font-size: .88rem; }
+    .topbar a:hover { background: rgba(255,255,255,.12); text-decoration: none; }
+    .lang-switch { display: inline-flex; border: 1px solid rgba(255,255,255,.5); border-radius: 999px; overflow: hidden; font-size: .85rem; }
+    .lang-switch a { border: 0; border-radius: 0; padding: 5px 12px; }
+    .lang-switch a[aria-current="true"] { background: #fff; color: var(--blue); font-weight: 700; }
+    .lang-switch a[aria-current="true"]:hover { background: #fff; text-decoration: none; }
+    .menu-btn { display: none; background: transparent; border: 1px solid rgba(255,255,255,.5); color: #fff; border-radius: 8px; padding: 5px 10px; font-size: 1rem; cursor: pointer; }
+    .layout { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 28px; max-width: 1280px; margin: 0 auto; padding: 28px 24px 80px; }
+    nav.toc {
+      position: sticky;
+      top: 76px;
+      align-self: start;
+      max-height: calc(100vh - 96px);
+      overflow-y: auto;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 16px 12px;
+      box-shadow: var(--shadow);
+    }
+    nav.toc h2 { font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 0 8px 10px; }
+    nav.toc a { display: block; padding: 6px 10px; border-radius: 8px; color: var(--ink); font-size: .92rem; }
+    nav.toc a:hover { background: var(--blue-soft); text-decoration: none; }
+    nav.toc a.active { background: var(--blue); color: #fff; font-weight: 600; }
+    main { min-width: 0; }
+    .hero {
+      background: linear-gradient(135deg, var(--blue), #2f4fb8);
+      color: #fff;
+      border-radius: 16px;
+      padding: 30px 34px;
+      box-shadow: var(--shadow);
+    }
+    .hero h1 { margin: 0 0 10px; font-size: clamp(1.7rem, 3vw, 2.3rem); line-height: 1.2; }
+    .hero p { margin: 0; max-width: 70ch; opacity: .95; }
+    .hero .badges { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 18px; }
+    .badge { background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.3); border-radius: 999px; padding: 3px 11px; font-size: .82rem; }
+    section {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 26px 30px;
+      margin-top: 22px;
+      box-shadow: var(--shadow);
+      scroll-margin-top: 84px;
+    }
+    section > h2 { margin: 0 0 14px; font-size: 1.45rem; color: var(--blue); border-bottom: 2px solid var(--blue-soft); padding-bottom: 8px; }
+    section h3 { margin: 22px 0 8px; font-size: 1.1rem; }
+    section h4 { margin: 16px 0 6px; font-size: 1rem; color: var(--muted); }
+    p { margin: 0 0 12px; }
+    ul, ol { margin: 0 0 14px; padding-left: 22px; }
+    li { margin: 5px 0; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin: 16px 0; }
+    .card { border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; background: #fcfdff; }
+    .card strong { display: block; color: var(--blue); margin-bottom: 4px; }
+    .card p { margin: 0; font-size: .93rem; color: var(--muted); }
+    .table-wrap { overflow-x: auto; }
+    table { border-collapse: collapse; width: 100%; margin: 12px 0 18px; font-size: .94rem; }
+    th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    th { background: var(--blue-soft); color: var(--blue); font-weight: 650; white-space: nowrap; }
+    tr:last-child td { border-bottom: 0; }
+    .note, .tip, .warn {
+      border-left: 4px solid var(--blue);
+      background: var(--blue-soft);
+      padding: 12px 16px;
+      border-radius: 0 8px 8px 0;
+      margin: 14px 0;
+    }
+    .tip { border-color: var(--ok); background: #ecfdf5; }
+    .warn { border-color: var(--warn); background: #fffbeb; }
+    .note p:last-child, .tip p:last-child, .warn p:last-child { margin-bottom: 0; }
+    .kbd { display: inline-block; border: 1px solid #c7ccda; border-bottom-width: 2px; border-radius: 5px; padding: 1px 7px; background: #fff; font: .85em/1.4 ui-monospace, monospace; }
+    .steps { counter-reset: step; list-style: none; padding-left: 0; }
+    .steps > li { counter-increment: step; position: relative; padding-left: 42px; margin: 10px 0; }
+    .steps > li::before {
+      content: counter(step);
+      position: absolute; left: 0; top: 1px;
+      width: 28px; height: 28px; border-radius: 50%;
+      background: var(--blue); color: #fff;
+      display: grid; place-items: center; font-size: .85rem; font-weight: 700;
+    }
+    .pill { display: inline-block; font-size: .78rem; font-weight: 650; border-radius: 999px; padding: 2px 9px; }
+    .pill.ok { color: var(--ok); background: #d1fae5; }
+    .pill.warn { color: var(--warn); background: #fef3c7; }
+    .pill.err { color: var(--err); background: #fee2e2; }
+    .pill.js { color: var(--blue); background: var(--blue-soft); }
+    footer { text-align: center; color: var(--muted); font-size: .88rem; padding: 20px; }
+    @media (max-width: 900px) {
+      .menu-btn { display: inline-block; }
+      .layout { display: block; padding: 18px 14px 60px; }
+      nav.toc { display: none; position: static; max-height: none; margin-bottom: 18px; }
+      nav.toc.open { display: block; }
+      section { padding: 20px 18px; }
+      .hero { padding: 22px 20px; }
+    }
+    @media print {
+      .topbar, nav.toc, .menu-btn { display: none !important; }
+      body { background: #fff; font-size: 11pt; }
+      .layout { display: block; max-width: none; padding: 0; }
+      section { break-inside: avoid-page; box-shadow: none; border: 0; border-top: 1px solid #ccc; border-radius: 0; padding: 10px 0; margin: 0; }
+      .hero { background: #fff; color: #000; box-shadow: none; border-bottom: 2px solid #000; border-radius: 0; padding: 0 0 10px; }
+      pre { background: #f3f3f3; color: #000; border: 1px solid #ccc; }
+    }
+  </style>
+</head>
+<body>
+<header class="topbar">
+  <button class="menu-btn" id="menuBtn" type="button" aria-label="Zobrazit obsah">☰</button>
+  <strong>Song Presenter</strong>
+  <span class="tag">Kompletní uživatelská dokumentace</span>
+  <span class="spacer"></span>
+  <span class="lang-switch" role="group" aria-label="Jazyk dokumentace / Documentation language">
+    <a href="app-documentation.html" aria-current="true" lang="cs">Čeština</a>
+    <a href="app-documentation.en.html" lang="en">English</a>
+  </span>
+  <a href="https://srekis.github.io/song-presenter/" target="_blank" rel="noopener">Otevřít aplikaci ↗</a>
+</header>
+
+<div class="layout">
+  <nav class="toc" id="toc" aria-label="Obsah dokumentace">
+    <h2>Obsah</h2>
+    <a href="#prehled">Přehled aplikace</a>
+    <a href="#start">Rychlý start a instalace</a>
+    <a href="#rozhrani">Rozhraní a ovládání</a>
+    <a href="#format">Formát písní .spt</a>
+    <a href="#knihovna">Knihovny a sdílení</a>
+    <a href="#seznam">Seznam písní a playlisty</a>
+    <a href="#import">Import písní a playlistů</a>
+    <a href="#prezentace">Prezentace písně</a>
+    <a href="#ziva-relace">Živá relace</a>
+    <a href="#export">Export, tisk a hromadné akce</a>
+    <a href="#jazyk">Jazyk rozhraní</a>
+    <a href="#klavesy">Klávesy a gesta</a>
+    <a href="#architektura">Technické pozadí</a>
+    <a href="#faq">Řešení potíží</a>
+  </nav>
+
+  <main>
+    <div class="hero">
+      <h1>Song Presenter</h1>
+      <p>Prohlížeč, prezenter a editor písní s akordy. Písně ukládá v jednoduchém textovém formátu <code>.spt</code>, umí je transponovat, přizpůsobit na jednu obrazovku, sdílet v uzavřené skupině a hromadně exportovat do PDF, ZIP i tisku.</p>
+      <div class="badges">
+        <span class="badge">iOS · Android · Windows · Linux</span>
+        <span class="badge">Instalovatelná PWA</span>
+        <span class="badge">Offline-first</span>
+        <span class="badge">Čeština / English</span>
+      </div>
+    </div>
+
+    <section id="prehled">
+      <h2>1. Přehled aplikace</h2>
+      <p>Aplikace slouží k pohodlnému zobrazování textů písní s akordy před kapelou, ve sboru nebo při osobní přípravě. Funguje zcela bez účtu v <strong>místní knihovně</strong>; volitelně lze písně sdílet s uzavřenou skupinou lidí přes <strong>sdílenou knihovnu</strong> na Firebase.</p>
+      <div class="grid">
+        <div class="card"><strong>Texty s akordy</strong><p>Akordy přesně nad slabikami, transpozice o polotóny, velká písmena, přizpůsobení velikosti a sloupců na obrazovku.</p></div>
+        <div class="card"><strong>Knihovna a playlisty</strong><p>Vyhledávání v názvech i textech, vlastní písně, ukázkové písně, playlisty s ručním řazením a hromadný import.</p></div>
+        <div class="card"><strong>Editor se náhledem</strong><p>Úprava zdroje <code>.spt</code> s živým náhledem, kontrola neuložených změn a řešení konfliktů při současné úpravě.</p></div>
+        <div class="card"><strong>Sdílení a historie</strong><p>Pozvánky s platností 7 dní, role vlastník/editor, verze každé úpravy, koš a obnovení smazaných písní.</p></div>
+        <div class="card"><strong>Živá relace</strong><p>„Sleduj vedoucího“ – ostatní zařízení automaticky přepínají píseň, playlist i transpozici v reálném čase.</p></div>
+        <div class="card"><strong>Export a tisk</strong><p>Jednotlivě i hromadně: <code>.spt</code>, ZIP, jedno PDF ze všech vybraných písní (paralelně v 5 vláknech) a tisk.</p></div>
+      </div>
+    </section>
+
+    <section id="start">
+      <h2>2. Rychlý start a instalace</h2>
+      <ol class="steps">
+        <li>Otevřete aplikaci na <a href="https://srekis.github.io/song-presenter/" target="_blank" rel="noopener">srekis.github.io/song-presenter</a> v prohlížeči.</li>
+        <li>Pracujte hned bez přihlášení – písně se ukládají do místní knihovny v zařízení (<code>IndexedDB</code>).</li>
+        <li>Přidejte písně tlačítkem <strong>Import</strong>, přetažením souborů do okna nebo tlačítkem <strong>Nová píseň</strong>.</li>
+        <li>Kliknutím na píseň v levém panelu ji zobrazíte; šipkami nebo swipem přecházíte mezi písněmi.</li>
+        <li>Pro instalaci na plochu / domovskou obrazovku použijte volbu prohlížeče „Nainstalovat aplikaci“ (PWA, režim <code>standalone</code> / <code>fullscreen</code>). Nainstalovaná aplikace funguje offline a na iPhonu skrývá lišty prohlížeče.</li>
+      </ol>
+      <div class="tip"><p><strong>Tip:</strong> Při prvním spuštění jsou k dispozici ukázkové písně. Pokud je skryjete, lze je kdykoli vrátit tlačítkem <strong>Obnovit ukázkové písně</strong> na konci seznamu.</p></div>
+    </section>
+
+    <section id="rozhrani">
+      <h2>3. Rozhraní a ovládání</h2>
+      <p>Rozhraní se skládá z horní lišty, levého postranního panelu (seznamu písní) a hlavní plochy s prezentací nebo editorem. Na úzkých obrazovkách (telefon) se levý panel otevírá přes tlačítko <span class="kbd">☰</span> a zavírá kliknutím na pozadí nebo výběrem písně.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Oblast</th><th>Co obsahuje</th></tr></thead>
+          <tbody>
+            <tr><td>Horní lišta</td><td>Tlačítko menu <span class="kbd">☰</span> a název aplikace.</td></tr>
+            <tr><td>Levý panel – horní část</td><td>Přihlášení / účet, přepínač knihovny, stav synchronizace, vyhledávací pole, tlačítka <strong>Nová píseň</strong>, <strong>Import</strong>, <strong>Vybrat</strong>, výběr playlistu a jeho správa.</td></tr>
+            <tr><td>Levý panel – seznam</td><td>Písně (název + podnadpis), zaškrtávací pole v režimu výběru, šipky pro řazení v playlistu, tlačítko pro obnovení ukázkových písní.</td></tr>
+            <tr><td>Levý panel – patička</td><td>Přepínač jazyka <strong>Čeština / English</strong>.</td></tr>
+            <tr><td>Hlavní plocha</td><td>Zobrazení písně s nástrojovou lištou, nebo editor se zdrojem a náhledem; po klepnutí na ikonu nástrojů se lišta otevírá / zavírá.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="format">
+      <h2>4. Formát písní <code>.spt</code></h2>
+      <p>Píseň je obyčejný textový soubor (ChordPro-like) s příponou <code>.spt</code>. Název písně se čte z direktivy <code>{title}</code>, nikoli z názvu souboru.</p>
+      <pre><code>{title: UKÁZKOVÁ PÍSEŇ}
+{subtitle: INTERPRET}
+
+{c:V1}
+[EM]TRA [C]LA LA [G]LA[D/F#],
+TRALALA TRALALA
+
+{c:bridge}
+|: LA [G]LA LA, [D/F#]LA LA LA [Em]LA :|</code></pre>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Prvek</th><th>Význam</th></tr></thead>
+          <tbody>
+            <tr><td><code>[Akord]</code></td><td>Akord se zobrazí přesně nad textem, který následuje. Podporuje #/♭, přípony (<code>7</code>, <code>maj7</code>, <code>sus4</code>), lomkové akordy (<code>D/F#</code>) i zkratku velkého <code>M</code> pro moll (<code>EM</code> = <code>Em</code>).</td></tr>
+            <tr><td><code>{title: ...}</code> / <code>{t: ...}</code></td><td>Název písně (povinný pro správné pojmenování).</td></tr>
+            <tr><td><code>{subtitle: ...}</code> / <code>{st: ...}</code></td><td>Podnadpis, např. interpret nebo autor.</td></tr>
+            <tr><td><code>{c: ...}</code> / <code>{comment: ...}</code></td><td>Značka sekce (<code>V1</code>, <code>chorus</code>, <code>bridge</code>, …) zobrazená jako nadpis oddílu.</td></tr>
+            <tr><td>Ostatní <code>{name: value}</code></td><td>Direktivy se zachovávají beze změn (např. odkazy <code>link</code>, <code>url</code>, <code>youtube</code> se v zobrazení vytisknou jako text).</td></tr>
+            <tr><td><code>|:</code> a <code>:|</code></td><td>Opakovací značky se ponechávají jako běžný text.</td></tr>
+            <tr><td>Prázdné řádky</td><td>Zachovávají se a pomáhají členit text.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Při <strong>transpozici</strong> se mění pouze akordy; text, nadpisy, podnadpis i ostatní direktivy zůstávají nedotčené. Neznámé akordy (např. <code>N.C.</code>) se ponechávají tak, jak jsou.</p>
+      <p class="note"><strong>Podrobnosti:</strong> <a href="prd/0001-song-presenter.md">PRD 0001</a> a <code>README.md</code> v kořeni repozitáře.</p>
+    </section>
+
+    <section id="knihovna">
+      <h2>5. Knihovny, účet a sdílení</h2>
+      <h3>Místní knihovna (bez přihlášení)</h3>
+      <p>Výchozí režim. Všechny písně a playlisty zůstávají v zařízení (offline). Přihlášení není potřeba a aplikace plně funguje i bez internetu.</p>
+
+      <h3>Sdílená knihovna ( Firebase / Firestore )</h3>
+      <p>Pro sdílení písní v uzavřené skupině se přihlaste přes <strong>Přihlásit se přes Google</strong> v horní části levého panelu. Firebase se načítá až po přihlášení.</p>
+      <ol class="steps">
+        <li>V přepínači knihovny zvolte <strong>Nová sdílená knihovna…</strong> a zadejte název – stáváte se vlastníkem.</li>
+        <li>Kliknutím na <strong>Sdílení</strong> otevřete dialog s pozvánkami, členy, nahráním místních písní a košem.</li>
+        <li>Vlastník vytvoří <strong>pozvnínku (platí 7 dní)</strong> a zkopíruje odkaz <code>…/#/join/&lt;kód&gt;</code>. Pozvánka se zobrazí pouze ihned po vytvoření; později ji nelze vypsat ani zrušit. Člen ji může odmítnout vypršenou či neplatnou.</li>
+        <li>Pozvaný uživatel se přihlásí přes Google, otevře odkaz a potvrdí <strong>Připojit se</strong> – získá roli <em>editor</em> a může upravovat všechny písně v knihovně.</li>
+        <li>Vlastník může členy odebírat; editor může knihovnu <strong>Opustit</strong> (návrat je možný jen novou pozvánkou).</li>
+      </ol>
+
+      <h3>Přenos místních písní a koš</h3>
+      <ul>
+        <li><strong>Nahrát místní písně do sdílené knihovny</strong>: vyberte písně ze svého místního úložiště; přesné duplikáty (podle názvu) se přeskočí. Dialog zobrazí součet nahraných a přeskočených.</li>
+        <li><strong>Smazání</strong> písně ve sdílené knihovně ji přesune do <strong>Koše</strong> v dialogu Sdílení, odkud ji lze <strong>Obnovit</strong>.</li>
+        <li><strong>Historie</strong>: každé uložení vytvoří novou verzi. V nástrojové liště písně otevřete <strong>Historii</strong>, zobrazíte náhled starší verze a tlačítkem <strong>Obnovit</strong> ji uložíte jako novou nejnovější verzi.</li>
+      </ul>
+
+      <h3>Synchronizace, offline a konflikty</h3>
+      <p>Stavový ukazatel zobrazuje <span class="pill ok">Uloženo</span>, <span class="pill js">Ukládá se…</span> nebo <span class="pill warn">Čeká na připojení</span>. Změny provedené offline se ukládají do zařízení a po obnovení spojení se odešlou na server. Pokud mezitím píseň upravil někdo jiný, zobrazí se dialog <strong>Konflikt úprav</strong> s možnostmi:</p>
+      <ul>
+        <li><strong>Ponechat moji verzi</strong> – vaše změna se uloží jako další verze nad jejich verzí (jejich verze zůstane v historii).</li>
+        <li><strong>Vzít jejich verzi</strong> – místní text se zahodí.</li>
+        <li><strong>Porovnat</strong> – zobrazí rozdíly (červeně jejich verze, zeleně vaše).</li>
+        <li><strong>Rozhodnu později</strong> – editor zůstane otevřený, text se neztratí; konflikt lze vyřešit později (včetně obnovených konceptů).</li>
+      </ul>
+      <div class="warn"><p><strong>Poznámka:</strong> Některé účty nebo prostředí mohou mít přihlášení zablokované (např. nepovolená doména ve Firebase). Místní knihovna tím není ovlivněna.</p></div>
+    </section>
+
+    <section id="seznam">
+      <h2>6. Seznam písní a playlisty</h2>
+      <ul>
+        <li><strong>Hledat</strong>: fulltextové vyhledávání v názvech <em>i textech</em> písní. Při aktivním vyhledávání se řazení v playlistu dočasně skrývá.</li>
+        <li><strong>Nová píseň</strong>: vytvoří píseň se šablonou <code>{title: Nová píseň}</code> a otevře editor.</li>
+        <li><strong>Import</strong>: otevře dialog importu (viz níže); stejný dialog se otevře po přetažení souborů do aplikace.</li>
+        <li><strong>Playlisty</strong>: výběr z roletky (<strong>Všechny písně</strong> nebo konkrétní playlist), tlačítko <strong>＋</strong> pro nový playlist (s výběrem písní), <strong>✎</strong> pro přejmenování a <strong>🗑</strong> pro smazání.</li>
+        <li><strong>Řazení</strong>: v aktivním playlistu a bez hledání lze písně posouvat šipkami <strong>↑</strong> / <strong>↓</strong>.</li>
+        <li><strong>Přidání / odebrání z playlistu</strong>: v nástrojové liště zobrazené písně (přidat do jiného playlistu, odebrat z aktuálního).</li>
+      </ul>
+    </section>
+
+    <section id="import">
+      <h2>7. Import písní a playlistů</h2>
+      <p>Import podporuje soubory <code>.pro</code>, <code>.spt</code>, <code>.txt</code>, <code>.cho</code>, <code>.chordpro</code> a <code>.lst</code> (playlisty). Soubory lze vybrat tlačítkem <strong>Import</strong> nebo přetáhnout myší do okna aplikace.</p>
+      <h3>Průběh importu</h3>
+      <ol>
+        <li><strong>Čtení a kontrola</strong>: každý soubor dostane stav <span class="pill ok">V pořádku</span>, <span class="pill warn">Varování</span> nebo <span class="pill err">Chyba</span> s popisem problému (např. příliš velký soubor, prázdný soubor, chybné kódování, žádný text písně, chybí název, duplikát, možná kopie nebo šablona).</li>
+        <li>Varování se automaticky opravují tam, kde je to bezpečné: převod kódování z <code>Windows-1250</code>, odstranění řídicích znaků, odvození názvu z názvu souboru.</li>
+        <li><strong>Filtry a výběr</strong>: tlačítka <em>Vše / V pořádku / Varování / Chyby</em>, <strong>Označit vše vhodné</strong>, <strong>Zrušit výběr</strong> a Importovat vybrané.</li>
+        <li><strong>Soubory playlistů</strong>: položky se párují s písněmi v knihovně (<em>přesná shoda</em>, <em>přibližná shoda</em>, <em>návrh</em>, <em>nejednoznačné</em>, <em>nenalezeno</em>, <em>ručně</em>), lze přiřadit jinou píseň nebo položku přeskočit; duplicity v playlistu se odstraňují.</li>
+        <li><strong>Ukládání</strong>: zobrazí se souhrn importovaných, přeskočených a chybných souborů; pokud je aplikace offline, písně čekají ve frontě na odeslání po obnovení spojení.</li>
+        <li>Pokud byly vybrány pouze playlisty, párování probíhá podle názvů písní.</li>
+      </ol>
+    </section>
+
+    <section id="prezentace">
+      <h2>8. Prezentace písně</h2>
+      <p>Hlavní zobrazení ukazuje název, podnadpis a text s akordy. Ikona <strong>Nástroje</strong> (vlevo nahoře) otevře lištu nástrojů:</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Ovládání</th><th>Funkce</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Přizpůsobit stránce</strong></td><td>Automaticky hledá největší velikost písma a počet sloupců (1–3), aby se celá píseň vešla na jednu obrazovku bez posouvání. Zobrazí vypočtenou velikost v px. Vypnutím lze velikost písma ručně zvětšovat / zmenšovat (<code>A−</code> / <code>A+</code>) a píseň pak případně posouvat.</td></tr>
+            <tr><td><strong>Velká písmena</strong></td><td>Přepne text písně do verzálek (akordy zůstávají v původním zápisu).</td></tr>
+            <tr><td><strong>Transpozice</strong> <span class="kbd">♭</span> <span class="kbd">♯</span></td><td>Posune všechny akordy o půl tónu dolů / nahoru; tlačítko resetu vrátí původní tóninu. Transpozice se resetuje při změně písně (nebo převezme hodnotu od vedoucího živé relace).</td></tr>
+            <tr><td><strong>Celá obrazovka</strong></td><td>Přepne režim celé obrazovky (není dostupný např. v iPhone Safari – po instalaci PWA se lišty skryjí).</td></tr>
+            <tr><td><strong>Nezhasínat</strong></td><td>Pomocí Screen Wake Lock brání uspání obrazovky při prezentaci (výchozí zapnuto, pokud prohlížeč podporuje).</td></tr>
+            <tr><td><strong>Upravit</strong></td><td>Otevře editor se zdrojem <code>.spt</code> a živým náhledem; obsahuje <strong>Uložit</strong>, <strong>Zrušit</strong> a upozornění na neuložené změny / cizí úpravu.</td></tr>
+            <tr><td><strong>Exportovat .spt / PDF</strong></td><td>Stáhne aktuální píseň jako textový soubor nebo jednostránkové PDF (viz Export).</td></tr>
+            <tr><td><strong>Smazat / Skrýt</strong></td><td>U vlastní písně ji smaže (ve sdílené knihovně do koše); u ukázkové písně ji pouze skryje.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Při přechodu mezi písněmi se použije jemný animovaný přechod (respektuje nastavení <code>prefers-reduced-motion</code>).</p>
+    </section>
+
+    <section id="ziva-relace">
+      <h2>9. Živá relace („Sleduj vedoucího“)</h2>
+      <p>Ve <strong>sdílené knihovně</strong> může jeden člen vést prezentaci a ostatní se k němu mohou připojit:</p>
+      <ul>
+        <li><strong>Sdílet</strong> (v nástrojové liště): zahájí relaci; ostatní členové knihovny uvidí tlačítko <strong>Sledovat: jméno</strong>.</li>
+        <li>Připojený člen má tlačítko <strong>Sleduji: jméno</strong> – kliknutím se odpojí. Sledovaný uživatel vidí <strong>Sdílím</strong> a může relaci <strong>Ukončit sdílení</strong>.</li>
+        <li>Vedoucí průběžně zveřejňuje aktuální <strong>píseň, playlist a transpozici</strong>; na zařízeních sledujících se automaticky přepne zobrazení (a ukončí se případný režim úpravy).</li>
+        <li>Ruční výběr písně ze seznamu sledování ukončí.</li>
+      </ul>
+      <p class="note">Architektonické rozhodnutí: <a href="adr/0005-live-session.md">ADR 0005</a>.</p>
+    </section>
+
+    <section id="export">
+      <h2>10. Export, tisk a hromadné akce</h2>
+      <h3>Jednotlivá píseň</h3>
+      <ul>
+        <li><strong>Exportovat .spt</strong> – stáhne zdroj písně jako <code>&lt;název&gt;.spt</code>.</li>
+        <li><strong>Exportovat PDF</strong> – vygeneruje jednostránkové A4 PDF s nadpisem, akordy nad textem a automatickým přizpůsobením (sloupce, velikost písma).</li>
+      </ul>
+
+      <h3>Výběr více písní</h3>
+      <ol class="steps">
+        <li>V levém panelu klikněte na <strong>Vybrat</strong> (přepne se na <strong>Hotovo</strong>).</li>
+        <li>U písní se objeví zaškrtávací pole; k dispozici je <strong>Vybrat vše</strong> pro všechny aktuálně viditelné písně (podle filtru / playlistu) a ukazatel <strong>Vybráno: n</strong>.</li>
+        <li>Zvolte jednu ze čtyř akcí:</li>
+      </ol>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Akce</th><th>Výstup</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Exportovat .spt</strong></td><td>Při 1 písni jediný soubor <code>.spt</code>; při více písních jeden soubor <code>pisne-&lt;počet&gt;-&lt;datum&gt;.spt</code> se všemi písněmi za sebou.</td></tr>
+            <tr><td><strong>Exportovat ZIP</strong></td><td>Archiv <code>pisne-&lt;počet&gt;-&lt;datum&gt;.zip</code> s jednou samostatnou <code>.spt</code> přílohou pro každou píseň (duplicitní názvy se automaticky odliší).</td></tr>
+            <tr><td><strong>Exportovat PDF</strong></td><td>Jedno souhrnné PDF <code>pisne-&lt;počet&gt;-&lt;datum&gt;.pdf</code> s <strong>jednou A4 stránkou na píseň</strong> v původním pořadí výběru. Stránky se renderují <strong>paralelně až v 5 Web Workerech</strong> (podle počtu jader) bez použití DOM, pak se složí do jediného PDF. Pokud workery nejsou dostupné, aplikace se vrátí k sekvenčnímu renderu.</td></tr>
+            <tr><td><strong>Tisk</strong></td><td>Otevře tiskové zobrazení v novém okně se všemi vybranými písněmi, vždy jedna píseň na stránku; odtud použijete tisk prohlížeče (uložení jako PDF nebo na papír).</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Během akce se zobrazí <strong>spinner se stavem</strong> a u PDF i ukazatel průběhu <code>hotovo/celkem</code> s progress barem; tlačítka akcí jsou do dokončení zablokovaná. U velkých dávek PDF zůstává uživatelské rozhraní responzivní.</p>
+      <p class="note">Technický popis paralelního exportu: <a href="adr/0006-parallel-pdf-export.md">ADR 0006</a>.</p>
+    </section>
+
+    <section id="jazyk">
+      <h2>11. Jazyk rozhraní</h2>
+      <p>Rozhraní je dostupné v <strong>češtině</strong> a <strong>angličtině</strong>. Přepínač je v patičce levého panelu; změna se projeví okamžitě bez obnovení stránky a uloží se do zařízení (<code>localStorage</code>).</p>
+      <p>Při prvním načtení se jazyk odvozuje z nastavení prohlížeče: <code>cs</code> / <code>sk</code> → čeština, ostatní → angličtina. Podle zvoleného jazyka se nastavuje i atribut <code>lang</code> dokumentu.</p>
+    </section>
+
+    <section id="klavesy">
+      <h2>12. Klávesové zkratky a gesta</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Vstup</th><th>Akce</th></tr></thead>
+          <tbody>
+            <tr><td><span class="kbd">←</span> / <span class="kbd">↑</span></td><td>Předchozí píseň v aktuálním viditelném seznamu (bez přechodu na začátek).</td></tr>
+            <tr><td><span class="kbd">→</span> / <span class="kbd">↓</span></td><td>Následující píseň v aktuálním viditelném seznamu.</td></tr>
+            <tr><td>Swipe doleva / doprava prstem</td><td>Předchozí / následující píseň (jedním prstem, mimo tlačítka a formuláře).</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Klávesy s modifikátory (<code>Ctrl</code>, <code>Alt</code>, <code>Meta</code>, <code>Shift</code>) a klávesy stisknuté uvnitř textového pole, textarea nebo selectu se ignorují, aby nezasahovaly do psaní.</p>
+    </section>
+
+    <section id="architektura">
+      <h2>13. Technické pozadí a odkazy</h2>
+      <ul>
+        <li><strong>Angular + PWA</strong> (Service Worker / <code>ngsw</code>): instalovatelná aplikace pro iOS, Android, Windows a Linux; nasazení na GitHub Pages z <code>main</code> (<a href="adr/0001-technology-choice.md">ADR 0001</a>, <a href="adr/0003-ui-framework.md">ADR 0003</a>).</li>
+        <li><strong><code>packages/core</code></strong>: parser a serializátor <code>.spt</code>, transpozice akordů, výpočet fitování textu na stránku.</li>
+        <li><strong>Lokální úložiště</strong>: písně a playlisty v <code>IndexedDB</code>; nastavení jazyka a preferencí v <code>localStorage</code>; offline fronta změn.</li>
+        <li><strong>Firebase Authentication (Google) + Cloud Firestore</strong>: sdílené knihovny, revize, pozvánky, živá relace, ochrana dat pravidly Firestore (<a href="adr/0004-shared-library-firestore.md">ADR 0004</a>, <a href="adr/0005-live-session.md">ADR 0005</a>).</li>
+        <li><strong>Paralelní PDF</strong>: DOM-free renderer na <code>OffscreenCanvas</code> v poolu module Web Workerů + sestavení výsledného PDF v <code>jsPDF</code> (<a href="adr/0006-parallel-pdf-export.md">ADR 0006</a>).</li>
+        <li><strong>i18n</strong>: typované slovníky <code>cs.ts</code> / <code>en.ts</code> se signálem pro okamžité přepínání; kontrola v <code>pnpm lint</code> brání tvrdě kódovaným textům v UI.</li>
+      </ul>
+      <p>Další dokumentace: <a href="prd/0001-song-presenter.md">PRD 0001</a>, <a href="../README.md">README.md</a> a adresáře <code>docs/adr/</code>, <code>docs/prd/</code>.</p>
+    </section>
+
+    <section id="faq">
+      <h2>14. Řešení potíží</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Situace</th><th>Co dělat</th></tr></thead>
+          <tbody>
+            <tr><td>Nevidím píseň v seznamu</td><td>Zkontrolujte vyhledávací pole a zvolený playlist (<strong>Všechny písně</strong>). Píseň může být také ve sdílené knihovně, nikoli v místní.</td></tr>
+            <tr><td>Píseň se nevešla na obrazovku</td><td>Zapněte <strong>Přizpůsobit stránce</strong>; pokud ani nejmenší písmo nestačí, stránka se posouvá. Zkuste vypnout velká písmena nebo rozdělit velmi dlouhou píseň.</td></tr>
+            <tr><td>Akordy se netransponují</td><td>Transponují se pouze rozpoznané akordy v <code>[...]</code>; textové poznámky a neznámé značky zůstávají beze změn.</td></tr>
+            <tr><td>Přihlášení selhalo</td><td>Zkontrolujte internetové připojení a povolenou doménu ve Firebase. Bez přihlášení funguje místní knihovna.</td></tr>
+            <tr><td>Změny se neodesílají na server</td><td>Jste pravděpodobně offline – stav <em>Čeká na připojení</em>; změny se odešlou po obnovení spojení. Zkontrolujte také členství a oprávnění v knihovně.</td></tr>
+            <tr><td>Někdo upravil stejnou píseň</td><td>Otevře se dialog <strong>Konflikt úprav</strong>: porovnejte rozdíly a vyberte ponechání své verze nebo převzetí cizí; nic se neztratí, starší verze zůstane v historii.</td></tr>
+            <tr><td>Import hlásí varování</td><td>Zkontrolujte štítky u jednotlivých souborů (kódování, chybí název, duplikát, bez akordů). Vhodné soubory označíte tlačítkem <strong>Označit vše vhodné</strong>.</td></tr>
+            <tr><td>Pozvánka nefunguje</td><td>Odkaz platí 7 dní a lze jej použít jen jednou; vlastník může vytvořit novou pozvánku v dialogu <strong>Sdílení</strong>.</td></tr>
+            <tr><td>Displej se během prezentace zhasíná</td><td>Zapněte <strong>Nezhasínat</strong> v nástrojích (vyžaduje podporu Screen Wake Lock prohlížečem; někdy může být zamítnut např. při nízké baterii).</td></tr>
+            <tr><td>PDF export trvá déle</td><td>Export velké dávky probíhá v několika workerech a zobrazuje průběh; u největších sad může chvíli trvat konečné složení a stažení souboru.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer>Song Presenter · dokumentace aplikace · vygenerováno ze zdrojového kódu a specifikací v <code>docs/</code></footer>
+  </main>
+</div>
+
+<script>
+  const menuBtn = document.getElementById('menuBtn');
+  const toc = document.getElementById('toc');
+  menuBtn.addEventListener('click', () => toc.classList.toggle('open'));
+
+  const links = [...toc.querySelectorAll('a')];
+  const sections = links.map((a) => document.querySelector(a.getAttribute('href'))).filter(Boolean);
+  const updateActive = () => {
+    const y = window.scrollY + 120;
+    let current = sections[0];
+    for (const section of sections) {
+      if (section.offsetTop <= y) current = section;
+    }
+    for (const link of links) {
+      link.classList.toggle('active', link.getAttribute('href') === '#' + current?.id);
+    }
+  };
+  window.addEventListener('scroll', updateActive, {passive: true});
+  toc.addEventListener('click', (e) => {
+    if (e.target instanceof HTMLAnchorElement) toc.classList.remove('open');
+  });
+  updateActive();
+
+  if (window.self !== window.top) {
+    // Embedded in the app's help dialog: point repository links to GitHub and pass actions to the parent.
+    for (const a of document.querySelectorAll('a[href$=".md"]')) {
+      const href = a.getAttribute('href');
+      const path = href.startsWith('../') ? href.slice(3) : 'docs/' + href;
+      a.href = 'https://github.com/srekis/song-presenter/blob/main/' + path;
+      a.target = '_blank';
+      a.rel = 'noopener';
+    }
+    for (const a of document.querySelectorAll('.lang-switch a')) {
+      a.addEventListener('click', (e) => {
+        e.preventDefault();
+        const code = a.lang || (a.getAttribute('href')?.includes('.en.') ? 'en' : 'cs');
+        if (location.origin !== 'null') window.parent.postMessage('help-language:' + code, location.origin);
+      });
+    }
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && location.origin !== 'null') {
+        window.parent.postMessage('close-help', location.origin);
+      }
+    });
+  }
+</script>
+</body>
+</html>
