@@ -1,4 +1,5 @@
 import {type ComponentFixture, TestBed} from '@angular/core/testing';
+import {vi} from 'vitest';
 import {DemoSongs} from './demo-songs';
 import {type FitEnvironment, FitEnvironmentToken} from './fit-layout';
 import {setLanguage} from './i18n/i18n';
@@ -135,10 +136,17 @@ describe('SongView help dialog', () => {
         URL.createObjectURL = createObjectURL;
     });
 
-    const settle = async (fixture: ComponentFixture<SongView>) => {
-        await new Promise((r) => setTimeout(r, 0));
-        await new Promise((r) => setTimeout(r, 0));
-        await fixture.whenStable();
+    /** Wait until the lazy documentation chunk has loaded and the iframe has rendered its blob URL. */
+    const waitForDoc = async (fixture: ComponentFixture<SongView>, el: HTMLElement, blobCount: number) => {
+        await vi.waitFor(
+            async () => {
+                await fixture.whenStable();
+                fixture.detectChanges();
+                expect(blobs.length).toBeGreaterThanOrEqual(blobCount);
+                expect(el.querySelector('[role="dialog"] iframe')?.getAttribute('src')).toBe(`blob:help-doc-${blobCount}`);
+            },
+            {timeout: 5000, interval: 20},
+        );
     };
 
     it('opens the full documentation from the toolbar and closes with the button, backdrop or Escape', async () => {
@@ -148,9 +156,8 @@ describe('SongView help dialog', () => {
         expect(dialog()).toBeNull();
 
         await click('Nápověda');
-        await settle(fixture);
+        await waitForDoc(fixture, el, 1);
         expect(dialog()?.getAttribute('aria-label')).toBe('Nápověda k aplikaci');
-        expect(dialog()?.querySelector('iframe')?.getAttribute('src')).toBe('blob:help-doc-1');
         expect(await blobs[0]?.text()).toContain('<html lang="cs">');
 
         (dialog()?.querySelector('.close') as HTMLButtonElement | null)?.click();
@@ -174,9 +181,8 @@ describe('SongView help dialog', () => {
             setLanguage('en');
             await fixture.whenStable();
             await click('Help');
-            await settle(fixture);
+            await waitForDoc(fixture, el, 1);
             expect(el.querySelector('[role="dialog"]')?.getAttribute('aria-label')).toBe('App help');
-            expect(el.querySelector('[role="dialog"] iframe')?.getAttribute('src')).toBe('blob:help-doc-1');
             expect(await blobs[0]?.text()).toContain('<html lang="en">');
         } finally {
             setLanguage('cs');
@@ -187,9 +193,9 @@ describe('SongView help dialog', () => {
         const {el, fixture, click} = await mount(song('1', '[C]x'));
         try {
             await click('Nápověda');
-            await settle(fixture);
+            await waitForDoc(fixture, el, 1);
             window.dispatchEvent(new MessageEvent('message', {data: 'help-language:en', origin: location.origin}));
-            await settle(fixture);
+            await waitForDoc(fixture, el, 2);
             expect(el.querySelector('[aria-label="Help"]')).toBeTruthy();
             expect(await blobs[1]?.text()).toContain('<html lang="en">');
 
