@@ -309,7 +309,7 @@ TRALALA TRALALA
         <li><strong>Porovnat</strong> – zobrazí rozdíly (červeně jejich verze, zeleně vaše).</li>
         <li><strong>Rozhodnu později</strong> – editor zůstane otevřený, text se neztratí; konflikt lze vyřešit později (včetně obnovených konceptů).</li>
       </ul>
-      <div class="warn"><p><strong>Poznámka:</strong> Některé účty nebo prostředí mohou mít přihlášení zablokované (např. nepovolená doména ve Firebase). Místní knihovna tím není ovlivněna.</p></div>
+      <div class="warn"><p><strong>Poznámka:</strong> Některé účty nebo prostředí mohou mít přihlášení zablokované (např. nepovolená doména ve Firebase). V instalované aplikaci na ploše iPhonu (PWA) Apple/Google blokují Google OAuth okna – pro přihlášení ke sdílené knihovně otevřete aplikaci v <strong>Safari</strong> (nikoli z ikony na ploše). Místní knihovna v aplikaci na ploše tím není ovlivněna.</p></div>
     </section>
 
     <section id="seznam">
@@ -443,7 +443,7 @@ TRALALA TRALALA
             <tr><td>Nevidím píseň v seznamu</td><td>Zkontrolujte vyhledávací pole a zvolený playlist (<strong>Všechny písně</strong>). Píseň může být také ve sdílené knihovně, nikoli v místní.</td></tr>
             <tr><td>Píseň se nevešla na obrazovku</td><td>Zapněte <strong>Přizpůsobit stránce</strong>; pokud ani nejmenší písmo nestačí, stránka se posouvá. Zkuste vypnout velká písmena nebo rozdělit velmi dlouhou píseň.</td></tr>
             <tr><td>Akordy se netransponují</td><td>Transponují se pouze rozpoznané akordy v <code>[...]</code>; textové poznámky a neznámé značky zůstávají beze změn.</td></tr>
-            <tr><td>Přihlášení selhalo</td><td>Zkontrolujte internetové připojení a povolenou doménu ve Firebase. Bez přihlášení funguje místní knihovna.</td></tr>
+            <tr><td>Přihlášení selhalo</td><td>Zkontrolujte internetové připojení a povolenou doménu ve Firebase. Na iPhonu v aplikaci z plochy (PWA) otevřete aplikaci v Safari a přihlaste se tam – Google OAuth v instalované iOS PWA je blokované. Bez přihlášení funguje místní knihovna.</td></tr>
             <tr><td>Změny se neodesílají na server</td><td>Jste pravděpodobně offline – stav <em>Čeká na připojení</em>; změny se odešlou po obnovení spojení. Zkontrolujte také členství a oprávnění v knihovně.</td></tr>
             <tr><td>Někdo upravil stejnou píseň</td><td>Otevře se dialog <strong>Konflikt úprav</strong>: porovnejte rozdíly a vyberte ponechání své verze nebo převzetí cizí; nic se neztratí, starší verze zůstane v historii.</td></tr>
             <tr><td>Import hlásí varování</td><td>Zkontrolujte štítky u jednotlivých souborů (kódování, chybí název, duplikát, bez akordů). Vhodné soubory označíte tlačítkem <strong>Označit vše vhodné</strong>.</td></tr>

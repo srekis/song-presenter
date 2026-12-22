@@ -5,6 +5,14 @@ import {type AuthBackend, AuthBackendFactory, type AuthUser} from './shared/auth
 const SignedInKey = 'sp.signedIn';
 const RedirectKey = 'sp.authRedirect';
 
+/** Sign-in windows are blocked in installed PWAs (especially iOS home-screen apps). */
+const BlockedWindowCodes = new Set([
+    'auth/popup-blocked',
+    'auth/operation-not-supported-in-this-environment',
+    'auth/web-storage-unsupported',
+    'auth/no-auth-event',
+]);
+
 function authErrorMessage(e: unknown): string {
     const code = (e as {code?: string} | null)?.code ?? '';
     if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
@@ -15,6 +23,9 @@ function authErrorMessage(e: unknown): string {
     }
     if (code === 'auth/unauthorized-domain') {
         return t('authDomain');
+    }
+    if (BlockedWindowCodes.has(code)) {
+        return t('authStandalone');
     }
     return t('authFailed');
 }

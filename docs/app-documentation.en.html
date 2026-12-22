@@ -309,7 +309,7 @@ TRALALA TRALALA
         <li><strong>Compare</strong> – shows the differences (theirs in red, yours in green).</li>
         <li><strong>Decide later</strong> – the editor stays open so no text is lost; the conflict can be resolved later (including recovered drafts).</li>
       </ul>
-      <div class="warn"><p><strong>Note:</strong> Sign-in may fail in some environments (for example, a domain not authorized in Firebase). The local library is unaffected.</p></div>
+      <div class="warn"><p><strong>Note:</strong> Sign-in may fail in some environments (for example, a domain not authorized in Firebase). In the installed home-screen app on iPhone (PWA), Apple/Google block Google OAuth windows – to sign in to a shared library, open the app in <strong>Safari</strong> (not from the home-screen icon). The local library in the installed app is unaffected.</p></div>
     </section>
 
     <section id="seznam">
@@ -443,7 +443,7 @@ TRALALA TRALALA
             <tr><td>A song is missing from the list</td><td>Check the search field and the selected playlist (<strong>All songs</strong>). The song may also be in a shared library rather than the local one.</td></tr>
             <tr><td>A song does not fit on one screen</td><td>Enable <strong>Fit to page</strong>; if even the smallest font is too big, the view scrolls. Try turning off capital letters or splitting a very long song.</td></tr>
             <tr><td>Chords are not transposed</td><td>Only recognized chords in <code>[...]</code> are transposed; text notes and unknown symbols are left unchanged.</td></tr>
-            <tr><td>Sign-in fails</td><td>Check your internet connection and the domain authorized in Firebase. The local library works without signing in.</td></tr>
+            <tr><td>Sign-in fails</td><td>Check your internet connection and the domain authorized in Firebase. On iPhone in the installed home-screen app (PWA), open the app in Safari and sign in there – Google OAuth is blocked inside an installed iOS PWA. The local library works without signing in.</td></tr>
             <tr><td>Changes are not uploaded</td><td>You are probably offline – status <em>Waiting for connection</em>; changes are sent once the connection returns. Also check membership and permissions in the library.</td></tr>
             <tr><td>Someone else edited the same song</td><td>A <strong>Conflict</strong> dialog appears: compare the differences and choose to keep yours or take theirs; nothing is lost and older versions remain in history.</td></tr>
             <tr><td>Import reports warnings</td><td>Check the badges on individual files (encoding, missing title, duplicate, no chords). Use <strong>Select all suitable</strong> to mark the valid files.</td></tr>

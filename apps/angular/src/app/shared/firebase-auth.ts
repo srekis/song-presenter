@@ -19,6 +19,32 @@ const RedirectFallbackCodes = new Set([
     'auth/web-storage-unsupported',
 ]);
 
+/** True for installed PWAs (including iOS home-screen apps), where popups are blocked or cannot return a result. */
+export function isInstalledStandalone(): boolean {
+    if (typeof navigator !== 'undefined' && (navigator as {standalone?: boolean}).standalone === true) {
+        return true;
+    }
+    const matches = (query: string) => globalThis.matchMedia?.(query)?.matches === true;
+    return matches('(display-mode: standalone)') || matches('(display-mode: fullscreen)');
+}
+
+/** Installed apps go straight to redirect; normal browser tabs try popup and fall back to redirect. */
+export async function signInGoogle(auth: Auth, provider: GoogleAuthProvider): Promise<void> {
+    if (isInstalledStandalone()) {
+        await signInWithRedirect(auth, provider);
+        return;
+    }
+    try {
+        await signInWithPopup(auth, provider);
+    } catch (e) {
+        const code = (e as {code?: string}).code ?? '';
+        if (!RedirectFallbackCodes.has(code)) {
+            throw e;
+        }
+        await signInWithRedirect(auth, provider);
+    }
+}
+
 function toUser(user: User): AuthUser {
     return {
         uid: user.uid,
@@ -41,16 +67,7 @@ class FirebaseAuthBackend extends AuthBackend {
     }
 
     public override async signIn(): Promise<void> {
-        const provider = new GoogleAuthProvider();
-        try {
-            await signInWithPopup(this.auth, provider);
-        } catch (e) {
-            const code = (e as {code?: string}).code ?? '';
-            if (!RedirectFallbackCodes.has(code)) {
-                throw e;
-            }
-            await signInWithRedirect(this.auth, provider);
-        }
+        await signInGoogle(this.auth, new GoogleAuthProvider());
     }
 
     public override signOut(): Promise<void> {

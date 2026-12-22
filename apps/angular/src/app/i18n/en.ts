@@ -174,6 +174,8 @@ export const en: Messages = {
     authOffline: 'Sign-in failed: no internet connection.',
     authDomain: 'Sign-in failed: this domain is not allowed in Firebase.',
     authFailed: 'Sign-in failed.',
+    authStandalone:
+        'Sign-in is blocked in the installed app. On iPhone, open the app in Safari (not from the home-screen icon) and sign in there.',
     authRestoreFailed: 'The sign-in could not be restored (are you offline?)',
     userFallback: 'User',
 

@@ -175,6 +175,8 @@ export const cs = {
     authOffline: 'Přihlášení selhalo: není připojení k internetu.',
     authDomain: 'Přihlášení selhalo: tato doména není povolená ve Firebase.',
     authFailed: 'Přihlášení se nezdařilo.',
+    authStandalone:
+        'Přihlášení v instalované aplikaci je zablokované. Na iPhonu otevřete aplikaci v Safari (ne z ikony na ploše) a přihlaste se tam.',
     authRestoreFailed: 'Nepodařilo se načíst přihlášení (jste offline?).',
     userFallback: 'Uživatel',
 

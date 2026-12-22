@@ -10,7 +10,7 @@ export interface AuthUser {
 export abstract class AuthBackend {
     /** Resolves a pending redirect sign-in and reports auth state changes. */
     public abstract init(onUser: (user: AuthUser | null) => void, onError: (e: unknown) => void): Promise<void>;
-    /** Google sign-in with a popup, falling back to a redirect (then the page reloads). */
+    /** Google sign-in: redirect in installed PWAs, otherwise popup with redirect fallback. */
     public abstract signIn(): Promise<void>;
     public abstract signOut(): Promise<void>;
 }

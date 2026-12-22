@@ -56,7 +56,7 @@ Every save creates a revision; the UI offers "history" with restore (a restore i
 - The Firebase web config is not a secret and may be committed; protection is the security rules (optionally Firebase App Check later). Never commit service-account keys.
 - Free Spark plan limits (≈50k reads / 20k writes per day, 1 GiB) are ample for a group of tens of people; the persistent cache keeps reads low. Monitor usage.
 - Data lives at Google (region to be chosen once, e.g. `eur3`).
-- Google sign-in inside an installed iOS PWA (popup/redirect, third-party cookie restrictions) must be verified early; fallback: email-link sign-in.
+- Google sign-in inside an installed iOS PWA is blocked by Apple/Google (home-screen WKWebView cannot host OAuth popups or return redirect results). Installed apps therefore use `signInWithRedirect` directly and show guidance to open the app in Safari on iPhone; the local library works offline in the installed PWA. Email-link sign-in remains a possible future fallback, but on iOS it also opens in Safari.
 - Rules need tests (Firebase emulator + `@firebase/rules-unit-testing`) so access can't silently regress; the emulator needs Java.
 - Members can edit or delete any song; protection is history and soft delete, not permissions. Per-song locking is not planned.
 
