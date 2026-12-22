@@ -83,7 +83,21 @@ describe('visibleSongs', () => {
         expect(visibleSongs(songs, playlist, 'moj').map((s) => s.id)).toEqual(['u1']);
     });
 
-    it('returns nothing when the query matches no title or subtitle', () => {
+    it('also finds text inside the song, ignoring chords, case and diacritics', () => {
+        const withText: SongEntry = {
+            id: 'w',
+            title: 'Bez shody',
+            source: '{title: Bez shody}\n{c:V1}\nZpí[Am]vej si [G]sluníčko\n',
+            demo: false,
+        };
+        const all = [...songs, withText];
+        expect(visibleSongs(all, undefined, 'SLUNICKO').map((s) => s.id)).toEqual(['w']);
+        expect(visibleSongs(all, undefined, 'zpivej si').map((s) => s.id)).toEqual(['w']);
+        expect(visibleSongs(all, undefined, 'am')).toEqual([]);
+        expect(visibleSongs(all, undefined, 'title')).toEqual([]);
+    });
+
+    it('returns nothing when the query matches no title, subtitle or text', () => {
         expect(visibleSongs(songs, undefined, 'xyz')).toEqual([]);
     });
 });

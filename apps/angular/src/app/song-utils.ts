@@ -47,12 +47,28 @@ export function mergeSongs(demos: Array<SongEntry>, stored: Array<StoredSong>): 
     return merged.sort(byTitle);
 }
 
-/** Songs of a playlist in playlist order (or all songs), filtered by title/subtitle query. */
+const SearchCacheLimit = 5000;
+const searchTexts = new Map<string, string>();
+
+/** Lowercase, diacritics-free lyrics of a source: chords in [brackets] and {directive} lines removed. */
+function searchableText(source: string): string {
+    let text = searchTexts.get(source);
+    if (text === undefined) {
+        text = normalize(source.replace(/^\s*\{[^}]*\}\s*$/gm, '').replace(/\[[^\]]*\]/g, ''));
+        if (searchTexts.size >= SearchCacheLimit) {
+            searchTexts.clear();
+        }
+        searchTexts.set(source, text);
+    }
+    return text;
+}
+
+/** Songs of a playlist in playlist order (or all songs), filtered by a query matching title, subtitle or lyrics. */
 export function visibleSongs(songs: Array<SongEntry>, playlist: Playlist | undefined, query: string): Array<SongEntry> {
     const byId = new Map(songs.map((s) => [s.id, s]));
     const base = playlist ? playlist.songIds.map((id) => byId.get(id)).filter((s): s is SongEntry => !!s) : songs;
     const q = normalize(query.trim());
-    return q ? base.filter((s) => normalize(`${s.title}\n${s.subtitle ?? ''}`).includes(q)) : base;
+    return q ? base.filter((s) => normalize(`${s.title}\n${s.subtitle ?? ''}`).includes(q) || searchableText(s.source).includes(q)) : base;
 }
 
 /** File name for exporting: slugified title without diacritics, `pisen` when nothing remains. */

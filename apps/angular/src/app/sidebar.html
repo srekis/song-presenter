@@ -2,7 +2,7 @@
   <app-library-bar />
   <input
     type="search"
-    placeholder="Hledat podle názvu…"
+    placeholder="Hledat v názvech i textech písní…"
     aria-label="Hledat píseň"
     [value]="library.query()"
     (input)="library.query.set($any($event.target).value)"
@@ -35,7 +35,7 @@
     </select>
     <button
       type="button"
-      (click)="createPlaylist()"
+      (click)="creatingPlaylist.set(true)"
       title="Nový playlist"
       aria-label="Nový playlist"
     >
@@ -87,4 +87,7 @@
 <button type="button" class="restore" (click)="library.restoreDemos()">
   Obnovit ukázkové písně
 </button>
+}
+@if (creatingPlaylist()) {
+<app-playlist-dialog (closed)="creatingPlaylist.set(false)" />
 }

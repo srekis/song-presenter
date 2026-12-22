@@ -1,12 +1,13 @@
-import {afterRenderEffect, ChangeDetectionStrategy, Component, computed, ElementRef, inject, output} from '@angular/core';
+import {afterRenderEffect, ChangeDetectionStrategy, Component, computed, ElementRef, inject, output, signal} from '@angular/core';
 import {Library} from './library';
 import {LibraryBar} from './library-bar';
+import {PlaylistDialog} from './playlist-dialog';
 
 /** Left panel: search, playlist selector/management and the song list. */
 @Component({
     selector: 'app-sidebar',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [LibraryBar],
+    imports: [LibraryBar, PlaylistDialog],
     templateUrl: './sidebar.html',
     styleUrl: './sidebar.css',
 })
@@ -38,12 +39,7 @@ export class Sidebar {
         this.library.activePlaylistId.set((event.target as HTMLSelectElement).value || null);
     }
 
-    protected createPlaylist(): void {
-        const name = prompt('Název nového playlistu');
-        if (name) {
-            this.library.createPlaylist(name);
-        }
-    }
+    protected readonly creatingPlaylist = signal(false);
 
     protected renamePlaylist(): void {
         const playlist = this.library.activePlaylist();
