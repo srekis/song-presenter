@@ -20,11 +20,8 @@ describe('exportSongsAsPdf', () => {
         const html2canvas = vi.fn(async () => ({toDataURL}) as unknown as HTMLCanvasElement);
         const progress: Array<string> = [];
 
-        const timings = await exportSongsAsPdf(
-            [song('1', 'One'), song('2', 'Two')],
-            false,
-            {jsPDF: ctor as never, html2canvas},
-            (done, total) => progress.push(`${done}/${total}`),
+        await exportSongsAsPdf([song('1', 'One'), song('2', 'Two')], false, {jsPDF: ctor as never, html2canvas}, (done, total) =>
+            progress.push(`${done}/${total}`),
         );
 
         expect(ctor).toHaveBeenCalledOnce();
@@ -33,7 +30,5 @@ describe('exportSongsAsPdf', () => {
         expect(addImage).toHaveBeenCalledTimes(2);
         expect(save).toHaveBeenCalledOnce();
         expect(progress).toEqual(['1/2', '2/2']);
-        expect(timings.pages).toHaveLength(2);
-        expect(timings.totalMs).toBeGreaterThanOrEqual(0);
     });
 });

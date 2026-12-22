@@ -19,20 +19,6 @@ function yieldToMain(): Promise<void> {
     return new Promise((resolve) => setTimeout(resolve, 0));
 }
 
-export interface PdfExportPageTiming {
-    layoutMs: number;
-    renderMs: number;
-    encodeMs: number;
-    addMs: number;
-    totalMs: number;
-}
-
-export interface PdfExportTimings {
-    loadMs: number;
-    pages: Array<PdfExportPageTiming>;
-    totalMs: number;
-}
-
 export interface PdfLibs {
     jsPDF: new (options: {
         orientation: 'portrait';
@@ -272,9 +258,8 @@ async function renderImages(
         try {
             const {renderPagesInParallel} = await import('./pdf-export-parallel');
             return await renderPagesInParallel(songs, uppercase, RenderScale, onProgress);
-        } catch (err) {
-            // biome-ignore lint/suspicious/noConsole: diagnostic fallback for PDF export
-            console.warn('[pdf-export] parallel render failed, falling back to sequential', err);
+        } catch {
+            // Fall back to main-thread rendering when workers are unavailable or fail.
         }
     }
     const {renderPagesSequentially} = await import('./pdf-export-parallel');
@@ -286,28 +271,20 @@ export async function exportSongsAsPdf(
     uppercase: boolean,
     libs?: PdfLibs,
     onProgress?: (done: number, total: number) => void,
-): Promise<PdfExportTimings> {
-    const totalStart = performance.now();
-    const loadStart = performance.now();
+): Promise<void> {
     // Test hook: keep old DOM+html2canvas path when custom libs are injected (used by existing tests).
     if (libs?.html2canvas) {
         const {jsPDF, html2canvas} = libs as Required<PdfLibs>;
-        const loadMs = performance.now() - loadStart;
         const doc = new jsPDF({orientation: 'portrait', unit: 'mm', format: 'a4'});
         const widthPx = Math.round(PrintWidthMm * MmToPx);
         const heightPx = Math.round(PrintHeightMm * MmToPx);
-        const pages: Array<PdfExportPageTiming> = [];
         for (let i = 0; i < songs.length; i++) {
-            const pageStart = performance.now();
             const song = songs[i] as SongEntry;
             if (i > 0) {
                 doc.addPage();
             }
-            const layoutStart = performance.now();
             const {page, cleanup} = buildPrintPage(song, uppercase);
-            const layoutMs = performance.now() - layoutStart;
             try {
-                const renderStart = performance.now();
                 const canvas = await html2canvas(page, {
                     scale: RenderScale,
                     backgroundColor: '#ffffff',
@@ -316,20 +293,8 @@ export async function exportSongsAsPdf(
                     windowWidth: widthPx,
                     windowHeight: heightPx,
                 });
-                const renderMs = performance.now() - renderStart;
-                const encodeStart = performance.now();
                 const img = canvas.toDataURL('image/jpeg', 0.92);
-                const encodeMs = performance.now() - encodeStart;
-                const addStart = performance.now();
                 doc.addImage(img, 'JPEG', 10, 10, PrintWidthMm, PrintHeightMm, undefined, 'FAST');
-                const addMs = performance.now() - addStart;
-                pages.push({
-                    layoutMs,
-                    renderMs,
-                    encodeMs,
-                    addMs,
-                    totalMs: performance.now() - pageStart,
-                });
             } finally {
                 cleanup();
             }
@@ -341,54 +306,22 @@ export async function exportSongsAsPdf(
                 ? exportFileName((songs[0] as SongEntry).title).replace(/\.spt$/i, '.pdf')
                 : `${bulkBaseName(songs.length)}.pdf`;
         doc.save(name);
-        const timings: PdfExportTimings = {loadMs, pages, totalMs: performance.now() - totalStart};
-        // biome-ignore lint/suspicious/noConsole: diagnostic timing for PDF export performance investigation
-        console.info('[pdf-export]', {
-            songs: songs.length,
-            loadMs: Math.round(loadMs),
-            totalMs: Math.round(timings.totalMs),
-            avgPageMs: Math.round(pages.reduce((s, p) => s + p.totalMs, 0) / Math.max(1, pages.length)),
-            pages: pages.map((p) => ({
-                layoutMs: Math.round(p.layoutMs),
-                renderMs: Math.round(p.renderMs),
-                encodeMs: Math.round(p.encodeMs),
-                addMs: Math.round(p.addMs),
-                totalMs: Math.round(p.totalMs),
-            })),
-        });
-        return timings;
+        return;
     }
 
     const jsPDF = libs?.jsPDF ?? (await loadJsPdf());
-    const loadMs = performance.now() - loadStart;
-    const renderStart = performance.now();
     const images = await renderImages(songs, uppercase, onProgress);
-    const renderMs = performance.now() - renderStart;
 
     const doc = new jsPDF({orientation: 'portrait', unit: 'mm', format: 'a4'});
-    const addStart = performance.now();
     for (let i = 0; i < images.length; i++) {
         if (i > 0) {
             doc.addPage();
         }
         doc.addImage(images[i] as string, 'JPEG', 10, 10, PrintWidthMm, PrintHeightMm, undefined, 'FAST');
     }
-    const addMs = performance.now() - addStart;
     const name =
         songs.length === 1 ? exportFileName((songs[0] as SongEntry).title).replace(/\.spt$/i, '.pdf') : `${bulkBaseName(songs.length)}.pdf`;
     doc.save(name);
-    const pages: Array<PdfExportPageTiming> = images.map(() => ({layoutMs: 0, renderMs: 0, encodeMs: 0, addMs: 0, totalMs: 0}));
-    const timings: PdfExportTimings = {loadMs, pages, totalMs: performance.now() - totalStart};
-    // biome-ignore lint/suspicious/noConsole: diagnostic timing for PDF export performance investigation
-    console.info('[pdf-export]', {
-        songs: songs.length,
-        parallel: true,
-        loadMs: Math.round(loadMs),
-        renderMs: Math.round(renderMs),
-        addMs: Math.round(addMs),
-        totalMs: Math.round(timings.totalMs),
-    });
-    return timings;
 }
 
 export function printSongs(songs: Array<SongEntry>, uppercase: boolean): void {
