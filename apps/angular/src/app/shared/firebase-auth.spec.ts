@@ -66,13 +66,21 @@ describe('signInGoogle', () => {
         expect(redirect).not.toHaveBeenCalled();
     });
 
-    it('skips the popup and uses redirect directly in an installed PWA', async () => {
+    it('tries the popup first in an installed PWA', async () => {
         (navigator as {standalone?: boolean}).standalone = true;
         expect(isInstalledStandalone()).toBe(true);
+        popup.mockResolvedValue(undefined);
+        await signInGoogle(auth, provider);
+        expect(popup).toHaveBeenCalledWith(auth, provider);
+        expect(redirect).not.toHaveBeenCalled();
+    });
+
+    it('falls back to redirect in an installed PWA when the popup is unsupported', async () => {
+        (navigator as {standalone?: boolean}).standalone = true;
+        popup.mockRejectedValue({code: 'auth/operation-not-supported-in-this-environment'});
         redirect.mockResolvedValue(undefined);
         await signInGoogle(auth, provider);
         expect(redirect).toHaveBeenCalledWith(auth, provider);
-        expect(popup).not.toHaveBeenCalled();
     });
 
     it('detects standalone and fullscreen display modes', () => {

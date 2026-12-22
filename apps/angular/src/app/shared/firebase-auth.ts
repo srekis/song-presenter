@@ -28,12 +28,11 @@ export function isInstalledStandalone(): boolean {
     return matches('(display-mode: standalone)') || matches('(display-mode: fullscreen)');
 }
 
-/** Installed apps go straight to redirect; normal browser tabs try popup and fall back to redirect. */
+/**
+ * Always tries the popup first (also in installed PWAs, where the redirect result does not return to the app's
+ * isolated storage on iOS) and falls back to redirect when the popup is unavailable.
+ */
 export async function signInGoogle(auth: Auth, provider: GoogleAuthProvider): Promise<void> {
-    if (isInstalledStandalone()) {
-        await signInWithRedirect(auth, provider);
-        return;
-    }
     try {
         await signInWithPopup(auth, provider);
     } catch (e) {
