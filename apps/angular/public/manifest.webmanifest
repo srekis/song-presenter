@@ -3,6 +3,7 @@
   "short_name": "Songs",
   "description": "View, present and edit songs with chords",
   "display": "standalone",
+  "display_override": ["fullscreen", "standalone"],
   "start_url": "./",
   "scope": "./",
   "background_color": "#1e3a8a",

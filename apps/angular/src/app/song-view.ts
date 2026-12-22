@@ -119,6 +119,11 @@ export class SongView {
             this.fit.set(runFit(this.stage().nativeElement, this.content().nativeElement, this.fitEnvironment));
         });
 
+        afterRenderEffect(() => {
+            this.song();
+            this.animateEntrance();
+        });
+
         // When leading a live session, publish the current song + transpose.
         afterRenderEffect(() => {
             const session = this.library.session();
@@ -149,6 +154,33 @@ export class SongView {
 
     protected readonly otherPlaylists = computed(() => this.library.playlists().filter((p) => !p.songIds.includes(this.song().id)));
 
+    /** Side the next shown song slides in from (set by arrows/swipe, cleared once animated). */
+    private enterFrom: -1 | 0 | 1 = 0;
+    private shownId: string | null = null;
+
+    /** Slides (arrows, swipe) or fades (list click) the song in after another one was selected. */
+    private animateEntrance(): void {
+        const id = this.song().id;
+        const previous = this.shownId;
+        this.shownId = id;
+        const side = this.enterFrom;
+        this.enterFrom = 0;
+        const element = this.content().nativeElement;
+        if (previous === null || previous === id || typeof element.animate !== 'function') {
+            return;
+        }
+        if (globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+            return;
+        }
+        element.animate(
+            [
+                {opacity: 0, transform: `translateX(${side * 48}px)`},
+                {opacity: 1, transform: 'translateX(0)'},
+            ],
+            {duration: 260, easing: 'cubic-bezier(0.22, 1, 0.36, 1)'},
+        );
+    }
+
     /** Active touch/pen pointers of the current gesture, and its start. */
     private readonly touches = new Set<number>();
     private gesture: {x: number; y: number; time: number; pointers: number} | null = null;
@@ -160,6 +192,7 @@ export class SongView {
         if (next === null) {
             return false;
         }
+        this.enterFrom = direction;
         this.library.select(next);
         return true;
     }

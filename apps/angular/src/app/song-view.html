@@ -45,7 +45,8 @@
         <app-icon name="reset" />
       </button>
     </span>
-    <button
+    @if (screen.fullscreenSupported) {
+<button
       type="button"
       title="Celá obrazovka"
       aria-label="Celá obrazovka"
@@ -54,6 +55,7 @@
     >
       <app-icon name="fullscreen" />
     </button>
+}
     @if (screen.wakeLockSupported) {
     <button
       type="button"

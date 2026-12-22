@@ -8,6 +8,8 @@ export class Screen {
     private sentinel: WakeLockSentinel | null = null;
 
     public readonly fullscreen = signal(false);
+    /** False e.g. on iPhone Safari, which cannot show a web page fullscreen (install the app to hide the bars). */
+    public readonly fullscreenSupported = !!(this.document.fullscreenEnabled && this.document.documentElement.requestFullscreen);
     public readonly wakeLockSupported = 'wakeLock' in navigator;
     /** User intent: keep the screen awake while a song is shown. */
     public readonly keepAwake = signal(this.wakeLockSupported);
@@ -30,10 +32,17 @@ export class Screen {
     }
 
     public async toggleFullscreen(): Promise<void> {
-        if (this.document.fullscreenElement) {
-            await this.document.exitFullscreen();
-        } else {
-            await this.document.documentElement.requestFullscreen();
+        if (!this.fullscreenSupported) {
+            return;
+        }
+        try {
+            if (this.document.fullscreenElement) {
+                await this.document.exitFullscreen();
+            } else {
+                await this.document.documentElement.requestFullscreen({navigationUI: 'hide'});
+            }
+        } catch {
+            // Refused by the browser (e.g. not triggered by a user gesture); stay in the normal view.
         }
     }
 
