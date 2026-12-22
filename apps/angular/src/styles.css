@@ -11,7 +11,8 @@
     font-family: system-ui, sans-serif;
 }
 @media (prefers-color-scheme: dark) {
-    :root {
+    :root:not([data-theme="light"]) {
+        color-scheme: dark;
         --bg: #14161d;
         --panel: #1b1e28;
         --fg: #e6e8f0;
@@ -21,6 +22,20 @@
         --accent: #5b7be0;
         --chord-color: #ff8a7a;
     }
+}
+:root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #14161d;
+    --panel: #1b1e28;
+    --fg: #e6e8f0;
+    --muted: #9aa0b8;
+    --border: #2e3242;
+    --selected: #283159;
+    --accent: #5b7be0;
+    --chord-color: #ff8a7a;
+}
+:root[data-theme="light"] {
+    color-scheme: light;
 }
 * {
     box-sizing: border-box;

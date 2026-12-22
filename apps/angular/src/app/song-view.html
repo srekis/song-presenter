@@ -1,5 +1,14 @@
 <button
   type="button"
+  class="edit-quick"
+  [title]="t('edit')"
+  [attr.aria-label]="t('edit')"
+  (click)="edit.emit()"
+>
+  <app-icon name="edit" />
+</button>
+<button
+  type="button"
   class="tools-toggle"
   [title]="t('tools')"
   [attr.aria-label]="t('tools')"
@@ -113,7 +122,16 @@
       {{ t('lead') }}
     </button>
     } }
-    <button type="button" [title]="t('edit')" [attr.aria-label]="t('edit')" (click)="edit.emit()">
+    <app-language-switcher />
+    <button
+      type="button"
+      [title]="t(themePreference.theme() === 'dark' ? 'switchToLight' : 'switchToDark')"
+      [attr.aria-label]="t(themePreference.theme() === 'dark' ? 'switchToLight' : 'switchToDark')"
+      (click)="themePreference.toggle()"
+    >
+      <app-icon [name]="themePreference.theme() === 'dark' ? 'sun' : 'moon'" />
+    </button>
+    <button type="button" class="edit-desktop" [title]="t('edit')" [attr.aria-label]="t('edit')" (click)="edit.emit()">
       <app-icon name="edit" />
     </button>
     <button
@@ -143,13 +161,13 @@
     </button>
     <button
       type="button"
+      class="help"
       [title]="t('help')"
       [attr.aria-label]="t('help')"
       (click)="helpOpen.set(true)"
     >
       <app-icon name="help" />
     </button>
-    <app-language-switcher />
     @if (library.activePlaylist(); as playlist) {
     <button
       type="button"

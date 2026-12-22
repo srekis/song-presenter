@@ -75,6 +75,8 @@ export const en: Messages = {
     // Song view (toolbar)
     tools: 'Tools',
     fitToPage: 'Fit to page',
+    switchToDark: 'Dark mode',
+    switchToLight: 'Light mode',
     uppercase: 'Capital letters',
     fontSize: 'Font size',
     smallerFont: 'Decrease font size',

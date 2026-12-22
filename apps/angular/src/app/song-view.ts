@@ -39,6 +39,7 @@ import {SongLines} from './song-lines';
 import {isEditableTarget, keyDirection, neighbourId} from './song-navigation';
 import {exportFileName} from './song-utils';
 import {classifySwipe} from './swipe';
+import {ThemePreference} from './theme-preference';
 import {UppercasePreference} from './uppercase-preference';
 
 const MinFont = 12;
@@ -68,6 +69,7 @@ export class SongView {
     public readonly exportSong = output<void>();
 
     protected readonly fitPreference = inject(FitPreference);
+    protected readonly themePreference = inject(ThemePreference);
     protected readonly uppercasePreference = inject(UppercasePreference);
     protected readonly uppercase = this.uppercasePreference.enabled;
     private readonly destroyRef = inject(DestroyRef);

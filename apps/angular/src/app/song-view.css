@@ -14,8 +14,12 @@
     border-bottom: 1px solid var(--border);
 }
 .tools-toggle,
+.edit-quick,
 .backdrop {
     display: none;
+}
+.help {
+    margin-left: auto;
 }
 .heading {
     flex: none;
@@ -90,6 +94,16 @@ button.live-stop {
 }
 
 @media (max-width: 700px) {
+    .edit-quick {
+        display: inline-flex;
+        position: fixed;
+        top: 0.4rem;
+        right: 3.75rem;
+        z-index: 1;
+    }
+    .edit-desktop {
+        display: none;
+    }
     .tools-toggle {
         display: inline-flex;
         position: fixed;
@@ -126,6 +140,7 @@ button.live-stop {
 
 @media print {
     .tools-toggle,
+    .edit-quick,
     .backdrop {
         /* biome-ignore lint/complexity/noImportantStyles: the exported page must override the on-screen layout */
         display: none !important;

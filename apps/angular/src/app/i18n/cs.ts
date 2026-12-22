@@ -76,6 +76,8 @@ export const cs = {
     // Song view (toolbar)
     tools: 'Nástroje',
     fitToPage: 'Přizpůsobit stránce',
+    switchToDark: 'Tmavý režim',
+    switchToLight: 'Světlý režim',
     uppercase: 'Velká písmena',
     fontSize: 'Velikost písma',
     smallerFont: 'Zmenšit písmo',

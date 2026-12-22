@@ -13,6 +13,7 @@ import {Sidebar} from './sidebar';
 import {SongEditor} from './song-editor';
 import {exportFileName} from './song-utils';
 import {SongView} from './song-view';
+import {ThemePreference} from './theme-preference';
 
 @Component({
     selector: 'app-root',
@@ -38,6 +39,7 @@ export class App {
     protected readonly importing = signal<Array<File> | null>(null);
 
     public constructor() {
+        inject(ThemePreference);
         inject(AuthService).start();
         this.sharing.init();
         this.library.load();
