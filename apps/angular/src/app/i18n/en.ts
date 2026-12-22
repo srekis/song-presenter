@@ -181,6 +181,7 @@ export const en: Messages = {
     authFailed: 'Sign-in failed.',
     authStandalone:
         'Sign-in is blocked in the installed app. On iPhone, open the app in Safari (not from the home-screen icon) and sign in there.',
+    authRedirectLost: 'Sign-in did not return to the app (the redirect result was lost).',
     authRestoreFailed: 'The sign-in could not be restored (are you offline?)',
     userFallback: 'User',
 

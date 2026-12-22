@@ -182,6 +182,7 @@ export const cs = {
     authFailed: 'Přihlášení se nezdařilo.',
     authStandalone:
         'Přihlášení v instalované aplikaci je zablokované. Na iPhonu otevřete aplikaci v Safari (ne z ikony na ploše) a přihlaste se tam.',
+    authRedirectLost: 'Přihlášení se nevrátilo do aplikace (výsledek přesměrování se ztratil).',
     authRestoreFailed: 'Nepodařilo se načíst přihlášení (jste offline?).',
     userFallback: 'Uživatel',
 

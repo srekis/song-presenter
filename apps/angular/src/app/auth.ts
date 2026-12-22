@@ -13,7 +13,17 @@ const BlockedWindowCodes = new Set([
     'auth/no-auth-event',
 ]);
 
+/** Appends the Firebase error code (or error name) so failures can be diagnosed on devices without a debugger. */
 function authErrorMessage(e: unknown): string {
+    const base = baseAuthErrorMessage(e);
+    if (!base) {
+        return '';
+    }
+    const detail = (e as {code?: string; name?: string} | null)?.code ?? (e as {name?: string} | null)?.name;
+    return detail ? `${base} [${detail}]` : base;
+}
+
+function baseAuthErrorMessage(e: unknown): string {
     const code = (e as {code?: string} | null)?.code ?? '';
     if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
         return '';
@@ -81,6 +91,7 @@ export class AuthService {
     }
 
     private ensureBackend(): Promise<AuthBackend> {
+        const returningFromRedirect = sessionStorage.getItem(RedirectKey) === '1';
         this.backend ??= this.factory()
             .then(async (backend) => {
                 await backend.init(
@@ -96,6 +107,9 @@ export class AuthService {
                     },
                     (e) => this.error.set(authErrorMessage(e) || null),
                 );
+                if (returningFromRedirect && this.user() === null && this.error() === null) {
+                    this.error.set(t('authRedirectLost'));
+                }
                 return backend;
             })
             .catch((e: unknown) => {

@@ -36,11 +36,11 @@ describe('AuthService', () => {
     });
 
     it('explains blocked sign-in windows in installed apps', async () => {
-        expect(await signInError('auth/popup-blocked')).toBe(t('authStandalone'));
+        expect(await signInError('auth/popup-blocked')).toBe(`${t('authStandalone')} [auth/popup-blocked]`);
     });
 
     it('keeps specific messages for offline and unauthorized-domain errors', async () => {
-        expect(await signInError('auth/network-request-failed')).toBe(t('authOffline'));
-        expect(await signInError('auth/unauthorized-domain')).toBe(t('authDomain'));
+        expect(await signInError('auth/network-request-failed')).toBe(`${t('authOffline')} [auth/network-request-failed]`);
+        expect(await signInError('auth/unauthorized-domain')).toBe(`${t('authDomain')} [auth/unauthorized-domain]`);
     });
 });
