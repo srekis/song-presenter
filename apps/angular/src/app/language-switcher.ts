@@ -12,11 +12,6 @@ import {isLanguage, Languages, language, setLanguage, t} from './i18n/i18n';
             }
         </select>
     `,
-    styles: `
-        select {
-            width: 100%;
-        }
-    `,
 })
 export class LanguageSwitcher {
     protected readonly t = t;

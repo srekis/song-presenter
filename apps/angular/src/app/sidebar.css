@@ -57,9 +57,10 @@ li.selected {
 .restore {
     margin: 0.75rem;
 }
-.language {
+.version {
     padding: 0.5rem 0.75rem;
-    border-top: 1px solid var(--border);
+    font-size: 0.75rem;
+    color: var(--muted);
 }
 .subtitle {
     display: block;

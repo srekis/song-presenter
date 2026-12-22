@@ -6,7 +6,7 @@ on:
     workflow_dispatch:
 
 permissions:
-    contents: read
+    contents: write
     pages: write
     id-token: write
 
@@ -17,6 +17,8 @@ concurrency:
 jobs:
     build:
         runs-on: ubuntu-latest
+        outputs:
+            version: ${{ steps.info.outputs.version }}
         steps:
             - uses: actions/checkout@v4
             - uses: pnpm/action-setup@v4
@@ -31,6 +33,8 @@ jobs:
             - run: pnpm install --frozen-lockfile
             - run: pnpm lint
             - run: pnpm test
+            - id: info
+              run: node apps/angular/scripts/write-build-info.mjs
             - run: pnpm --filter @song-presenter/angular build
               env:
                   BASE_PATH: /song-presenter/
@@ -41,6 +45,17 @@ jobs:
             - uses: actions/upload-pages-artifact@v3
               with:
                   path: apps/angular/dist/angular/browser
+
+    tag:
+        needs: [build, deploy]
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v4
+            - name: Tag the deployed commit
+              run: |
+                  tag="v${{ needs.build.outputs.version }}"
+                  git tag "$tag" "$GITHUB_SHA"
+                  git push origin "$tag"
 
     deploy:
         needs: build

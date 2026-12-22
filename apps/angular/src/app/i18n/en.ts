@@ -41,6 +41,7 @@ export const en: Messages = {
     deletePlaylist: 'Delete playlist',
     moveUp: 'Move up',
     moveDown: 'Move down',
+    appVersion: 'Version',
     restoreDemoSongs: 'Restore demo songs',
     renamePlaylistPrompt: 'New playlist name',
     deletePlaylistConfirm: 'Delete playlist "{name}"?',

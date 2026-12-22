@@ -42,6 +42,7 @@ export const cs = {
     deletePlaylist: 'Smazat playlist',
     moveUp: 'Posunout výš',
     moveDown: 'Posunout níž',
+    appVersion: 'Verze',
     restoreDemoSongs: 'Obnovit ukázkové písně',
     renamePlaylistPrompt: 'Nový název playlistu',
     deletePlaylistConfirm: 'Smazat playlist „{name}“?',

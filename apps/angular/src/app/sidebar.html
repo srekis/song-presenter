@@ -135,9 +135,7 @@
   {{ t('restoreDemoSongs') }}
 </button>
 }
-<footer class="language">
-  <app-language-switcher />
-</footer>
+<footer class="version" [title]="build.builtAt">{{ t('appVersion') }} {{ build.version }} · {{ build.commit }}</footer>
 @if (creatingPlaylist()) {
 <app-playlist-dialog (closed)="creatingPlaylist.set(false)" />
 }

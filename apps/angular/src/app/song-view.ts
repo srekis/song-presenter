@@ -29,6 +29,7 @@ import {HistoryDialog} from './history-dialog';
 import type {MessageKey} from './i18n/cs';
 import {t} from './i18n/i18n';
 import {Icon} from './icon';
+import {LanguageSwitcher} from './language-switcher';
 import {Library} from './library';
 import type {SongEntry} from './models';
 import {Screen} from './screen';
@@ -52,7 +53,7 @@ const MmToPx = 96 / 25.4;
 @Component({
     selector: 'app-song-view',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [SongLines, HistoryDialog, HelpDialog, Icon],
+    imports: [SongLines, HistoryDialog, HelpDialog, Icon, LanguageSwitcher],
     templateUrl: './song-view.html',
     styleUrl: './song-view.css',
     host: {'(document:keydown)': 'onKeydown($event)'},

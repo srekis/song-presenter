@@ -1,7 +1,7 @@
 import {afterRenderEffect, ChangeDetectionStrategy, Component, computed, ElementRef, inject, output, signal} from '@angular/core';
+import {BuildInfo} from './build-info';
 import {t} from './i18n/i18n';
 import {Icon} from './icon';
-import {LanguageSwitcher} from './language-switcher';
 import {Library} from './library';
 import {LibraryBar} from './library-bar';
 import type {SongEntry} from './models';
@@ -13,12 +13,13 @@ import {UppercasePreference} from './uppercase-preference';
 @Component({
     selector: 'app-sidebar',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [LibraryBar, LanguageSwitcher, PlaylistDialog, Icon],
+    imports: [LibraryBar, PlaylistDialog, Icon],
     templateUrl: './sidebar.html',
     styleUrl: './sidebar.css',
 })
 export class Sidebar {
     protected readonly t = t;
+    protected readonly build = BuildInfo;
     protected readonly library = inject(Library);
     private readonly uppercase = inject(UppercasePreference);
     public readonly newSong = output<void>();
