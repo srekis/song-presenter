@@ -243,7 +243,7 @@
             <tr><td>Horní lišta</td><td>Tlačítko menu <span class="kbd">☰</span> a název aplikace.</td></tr>
             <tr><td>Levý panel – horní část</td><td>Přihlášení / účet, přepínač knihovny, stav synchronizace, vyhledávací pole, tlačítka <strong>Nová píseň</strong>, <strong>Import</strong>, <strong>Vybrat</strong>, výběr playlistu a jeho správa.</td></tr>
             <tr><td>Levý panel – seznam</td><td>Písně (název + podnadpis), zaškrtávací pole v režimu výběru, šipky pro řazení v playlistu, tlačítko pro obnovení ukázkových písní.</td></tr>
-            <tr><td>Levý panel – patička</td><td>Přepínač jazyka <strong>Čeština / English</strong>.</td></tr>
+            <tr><td>Levý panel – patička</td><td>Verze aplikace (<code>RRRR.MM.DD.N</code>) a zkrácené id commitu; po najetí myší se zobrazí čas buildu. Porovnáním s posledním release tagem na GitHubu zjistíš, zda máš aktuální verzi.</td></tr>
             <tr><td>Hlavní plocha</td><td>Zobrazení písně s nástrojovou lištou, nebo editor se zdrojem a náhledem; po klepnutí na ikonu nástrojů se lišta otevírá / zavírá.</td></tr>
           </tbody>
         </table>
@@ -351,12 +351,15 @@ TRALALA TRALALA
             <tr><td><strong>Transpozice</strong> <span class="kbd">♭</span> <span class="kbd">♯</span></td><td>Posune všechny akordy o půl tónu dolů / nahoru; tlačítko resetu vrátí původní tóninu. Transpozice se resetuje při změně písně (nebo převezme hodnotu od vedoucího živé relace).</td></tr>
             <tr><td><strong>Celá obrazovka</strong></td><td>Přepne režim celé obrazovky (není dostupný např. v iPhone Safari – po instalaci PWA se lišty skryjí).</td></tr>
             <tr><td><strong>Nezhasínat</strong></td><td>Pomocí Screen Wake Lock brání uspání obrazovky při prezentaci (výchozí zapnuto, pokud prohlížeč podporuje).</td></tr>
+            <tr><td><strong>Jazyk</strong></td><td>Přepne rozhraní mezi češtinou a angličtinou (viz Jazyk rozhraní).</td></tr>
+            <tr><td><strong>Tmavý / světlý režim</strong></td><td>Přepne barevné schéma. Dokud nevybereš, řídí se nastavením systému; volba se pak uloží do zařízení.</td></tr>
             <tr><td><strong>Upravit</strong></td><td>Otevře editor se zdrojem <code>.spt</code> a živým náhledem; obsahuje <strong>Uložit</strong>, <strong>Zrušit</strong> a upozornění na neuložené změny / cizí úpravu.</td></tr>
             <tr><td><strong>Exportovat .spt / PDF</strong></td><td>Stáhne aktuální píseň jako textový soubor nebo jednostránkové PDF (viz Export).</td></tr>
             <tr><td><strong>Smazat / Skrýt</strong></td><td>U vlastní písně ji smaže (ve sdílené knihovně do koše); u ukázkové písně ji pouze skryje.</td></tr>
           </tbody>
         </table>
       </div>
+      <p>Na telefonu zůstává ikona <strong>Upravit</strong> viditelná vedle ikony nástrojů, takže píseň jde upravit bez otevření panelu. <strong>Nápověda</strong> je na pravém konci panelu nástrojů.</p>
       <p>Při přechodu mezi písněmi se použije jemný animovaný přechod (respektuje nastavení <code>prefers-reduced-motion</code>).</p>
     </section>
 
@@ -403,7 +406,7 @@ TRALALA TRALALA
 
     <section id="jazyk">
       <h2>11. Jazyk rozhraní</h2>
-      <p>Rozhraní je dostupné v <strong>češtině</strong> a <strong>angličtině</strong>. Přepínač je v patičce levého panelu; změna se projeví okamžitě bez obnovení stránky a uloží se do zařízení (<code>localStorage</code>).</p>
+      <p>Rozhraní je dostupné v <strong>češtině</strong> a <strong>angličtině</strong>. Přepínač je v panelu nástrojů písně, vedle tlačítka <strong>Sdílet</strong>; změna se projeví okamžitě bez obnovení stránky a uloží se do zařízení (<code>localStorage</code>).</p>
       <p>Při prvním načtení se jazyk odvozuje z nastavení prohlížeče: <code>cs</code> / <code>sk</code> → čeština, ostatní → angličtina. Podle zvoleného jazyka se nastavuje i atribut <code>lang</code> dokumentu.</p>
     </section>
 

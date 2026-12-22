@@ -37,6 +37,8 @@ pnpm build
 
 Every push to `main` runs `.github/workflows/deploy.yml`: lint, test, build with `BASE_PATH=/song-presenter/` and publish to GitHub Pages. Pull requests run `ci.yml` (no deploy).
 
+Each deploy is versioned `YYYY.MM.DD.<run number>`: `apps/angular/scripts/write-build-info.mjs` writes it (with the short commit) into `src/app/build-info.ts` before the build, the app shows it in the sidebar footer, and the `tag` job pushes the git tag `v<version>` on the deployed commit. The committed `build-info.ts` holds the `dev` placeholder.
+
 One-time setup: repository Settings -> Pages -> Source = **GitHub Actions**.
 
 ## Layout

@@ -243,7 +243,7 @@
             <tr><td>Top bar</td><td>Menu button <span class="kbd">☰</span> and the app name.</td></tr>
             <tr><td>Sidebar – top</td><td>Account / sign-in, library switcher, sync status, search field, <strong>New song</strong>, <strong>Import</strong>, <strong>Select</strong>, playlist selector and playlist management.</td></tr>
             <tr><td>Sidebar – list</td><td>Songs (title + subtitle), checkboxes in selection mode, reorder arrows in a playlist, restore demo songs button.</td></tr>
-            <tr><td>Sidebar – footer</td><td>Language switcher <strong>Čeština / English</strong>.</td></tr>
+            <tr><td>Sidebar – footer</td><td>App version (<code>YYYY.MM.DD.N</code>) and short commit id; hover to see the build time. Compare it with the latest release tag on GitHub to check you run the current version.</td></tr>
             <tr><td>Main area</td><td>Song view with toolbar, or editor with source and preview; the toolbar opens/closes via the tools icon.</td></tr>
           </tbody>
         </table>
@@ -351,12 +351,15 @@ TRALALA TRALALA
             <tr><td><strong>Transpose</strong> <span class="kbd">♭</span> <span class="kbd">♯</span></td><td>Shifts all chords down / up by one semitone; the reset button restores the original key. Transposition resets when changing songs (or follows the live session leader).</td></tr>
             <tr><td><strong>Fullscreen</strong></td><td>Toggles fullscreen mode (unavailable e.g. in iPhone Safari; installing the PWA hides browser bars).</td></tr>
             <tr><td><strong>Keep screen on</strong></td><td>Uses Screen Wake Lock to prevent the display from sleeping during presentation (on by default where supported).</td></tr>
+            <tr><td><strong>Language</strong></td><td>Switches the UI between Czech and English (see UI language).</td></tr>
+            <tr><td><strong>Dark / light mode</strong></td><td>Toggles the color scheme. Until you choose, the system setting is followed; your choice is then saved on the device.</td></tr>
             <tr><td><strong>Edit</strong></td><td>Opens the editor with <code>.spt</code> source and live preview; includes <strong>Save</strong>, <strong>Cancel</strong> and hints for unsaved changes or remote edits.</td></tr>
             <tr><td><strong>Export .spt / PDF</strong></td><td>Downloads the current song as a text file or a single-page PDF (see Export).</td></tr>
             <tr><td><strong>Delete / Hide</strong></td><td>Deletes an own song (moves it to trash in a shared library); hides a demo song.</td></tr>
           </tbody>
         </table>
       </div>
+      <p>On phones the <strong>Edit</strong> icon stays visible next to the Tools icon, so a song can be edited without opening the toolbar. <strong>Help</strong> sits at the right end of the toolbar.</p>
       <p>Switching between songs uses a subtle slide animation (respecting <code>prefers-reduced-motion</code>).</p>
     </section>
 
@@ -403,7 +406,7 @@ TRALALA TRALALA
 
     <section id="jazyk">
       <h2>11. UI language</h2>
-      <p>The interface is available in <strong>Czech</strong> and <strong>English</strong>. Use the switcher in the sidebar footer; the change applies immediately without reloading and is saved on the device (<code>localStorage</code>).</p>
+      <p>The interface is available in <strong>Czech</strong> and <strong>English</strong>. Use the switcher in the song toolbar, next to <strong>Present</strong>; the change applies immediately without reloading and is saved on the device (<code>localStorage</code>).</p>
       <p>On first load the language is detected from the browser: <code>cs</code> / <code>sk</code> → Czech, anything else → English. The document's <code>lang</code> attribute is updated accordingly.</p>
     </section>
 
