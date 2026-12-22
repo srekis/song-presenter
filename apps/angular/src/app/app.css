@@ -33,6 +33,21 @@ main {
     font-size: 1.5rem;
     pointer-events: none;
 }
+.update-toast {
+    position: fixed;
+    right: 1rem;
+    bottom: 1rem;
+    z-index: 4;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    max-width: calc(100vw - 2rem);
+    padding: 0.6rem 0.85rem;
+    border: 1px solid var(--border);
+    border-radius: 0.5rem;
+    background: var(--panel);
+    box-shadow: 0 0.3rem 1rem rgb(0 0 0 / 0.2);
+}
 @media (max-width: 700px) {
     :host {
         grid-template-columns: 1fr;
@@ -76,7 +91,8 @@ main {
     .topbar,
     .sidebar,
     .backdrop,
-    .drop {
+    .drop,
+    .update-toast {
         /* biome-ignore lint/complexity/noImportantStyles: printing hides the navigation even when a theme re-enables it */
         display: none !important;
     }

@@ -43,3 +43,10 @@
 } @if (dragging()) {
 <div class="drop">{{ t('appDropFiles') }}</div>
 }
+@if (update.available()) {
+<div class="update-toast" role="status">
+  <span>{{ t('updateAvailable') }}</span>
+  <button type="button" class="primary" (click)="update.apply()">{{ t('updateApply') }}</button>
+  <button type="button" (click)="update.dismiss()" [attr.aria-label]="t('close')">✕</button>
+</div>
+}

@@ -27,6 +27,8 @@ export const en: Messages = {
     appChooseSong: 'Choose a song from the list or drop song files here.',
     appLoadingSongs: 'Loading songs…',
     appDropFiles: 'Drop files to import songs',
+    updateAvailable: 'A new version of the app is available.',
+    updateApply: 'Update',
 
     // Sidebar
     searchSong: 'Search for a song',

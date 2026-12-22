@@ -1,4 +1,5 @@
 import {ChangeDetectionStrategy, Component, effect, inject, signal, untracked} from '@angular/core';
+import {AppUpdate} from './app-update';
 import {AuthService} from './auth';
 import {ConflictDialog} from './conflict-dialog';
 import {t} from './i18n/i18n';
@@ -27,6 +28,7 @@ import {SongView} from './song-view';
 })
 export class App {
     protected readonly t = t;
+    protected readonly update = inject(AppUpdate);
     protected readonly library = inject(Library);
     protected readonly sharing = inject(Sharing);
     protected readonly drawerOpen = signal(false);

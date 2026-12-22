@@ -28,6 +28,8 @@ export const cs = {
     appChooseSong: 'Vyberte píseň ze seznamu nebo sem přetáhněte soubory s písněmi.',
     appLoadingSongs: 'Načítám písně…',
     appDropFiles: 'Pusťte soubory pro import písní',
+    updateAvailable: 'Je dostupná nová verze aplikace.',
+    updateApply: 'Aktualizovat',
 
     // Sidebar
     searchSong: 'Hledat píseň',
