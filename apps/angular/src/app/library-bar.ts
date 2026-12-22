@@ -25,6 +25,24 @@ export class LibraryBar {
         return session ? SyncLabels[session.sync()] : '';
     });
 
+    /** What the app is waiting for right now (empty when idle); shown with a spinner. */
+    protected readonly busyLabel = computed(() => {
+        const session = this.library.session();
+        if (!this.auth.resolved()) {
+            return 'Ověřuji přihlášení…';
+        }
+        if (this.sharing.busy()) {
+            return 'Probíhá operace se sdílenou knihovnou…';
+        }
+        if (session && !session.loaded()) {
+            return 'Načítám písně ze serveru…';
+        }
+        if (session?.fromCache()) {
+            return 'Synchronizuji se serverem…';
+        }
+        return session?.sync() === 'saving' ? 'Odesílám změny na server…' : '';
+    });
+
     protected select(event: Event): void {
         const select = event.target as HTMLSelectElement;
         const value = select.value;

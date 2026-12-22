@@ -27,8 +27,8 @@
   <app-song-view [song]="song" (edit)="editing.set(true)" (exportSong)="exportSong(song)" />
   } } @else {
   <p class="placeholder">
-    {{ library.loaded() ? 'Vyberte píseň ze seznamu nebo sem přetáhněte soubory s písněmi.' :
-    'Načítání…' }}
+    @if (library.loaded()) { Vyberte píseň ze seznamu nebo sem přetáhněte soubory s písněmi. } @else {
+    <span class="spinner" aria-hidden="true"></span>Načítám písně… }
   </p>
   }
 </main>

@@ -17,7 +17,10 @@
   </button>
   }
 </div>
-@if (auth.error(); as message) {
+@if (busyLabel(); as label) {
+<p class="busy" role="status"><span class="spinner" aria-hidden="true"></span>{{ label }}</p>
+<div class="progress" aria-hidden="true"></div>
+} @if (auth.error(); as message) {
 <p class="error" role="alert">{{ message }}</p>
 }
 <div class="switcher">
