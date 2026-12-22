@@ -1,4 +1,5 @@
 import {parseSpt} from '@song-presenter/core';
+import {t} from './i18n/i18n';
 import type {Playlist, SongEntry, StoredSong} from './models';
 
 /** Strips diacritics and case so that "Nocni" finds "Noční". */
@@ -9,14 +10,20 @@ export function normalize(text: string): string {
         .toLowerCase();
 }
 
-export const DefaultTitle = 'Bez názvu';
-/** Source of a freshly created song. */
-export const NewSongSource = '{title: Nová píseň}\n\n{c:Sloka}\n';
+/** Title of a song without `{title:}`; in the active language at the time it is assigned. */
+export function defaultTitle(): string {
+    return t('untitled');
+}
+
+/** Source of a freshly created song, in the active language. */
+export function newSongSource(): string {
+    return t('newSongSource');
+}
 
 /** Title (from `{title:}`, else the fallback) and subtitle of a source. */
 export function describeSong(source: string, fallbackTitle = ''): {title: string; subtitle?: string} {
     const {title, subtitle} = parseSpt(source, fallbackTitle);
-    return {title: title.trim() || DefaultTitle, subtitle: subtitle?.trim() || undefined};
+    return {title: title.trim() || defaultTitle(), subtitle: subtitle?.trim() || undefined};
 }
 
 /** Builds a list entry whose title and subtitle are derived from the source. */
@@ -76,5 +83,5 @@ export function exportFileName(title: string): string {
     const slug = normalize(title)
         .replace(/[^a-z0-9]+/g, '-')
         .replace(/^-+|-+$/g, '');
-    return `${slug || 'pisen'}.spt`;
+    return `${slug || t('fileNameSong')}.spt`;
 }

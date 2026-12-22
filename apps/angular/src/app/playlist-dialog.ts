@@ -1,4 +1,5 @@
 import {ChangeDetectionStrategy, Component, computed, inject, output, signal} from '@angular/core';
+import {t} from './i18n/i18n';
 import {Library} from './library';
 import {MaxPlaylistName} from './playlist-import';
 import {visibleSongs} from './song-utils';
@@ -10,13 +11,13 @@ import {visibleSongs} from './song-utils';
     host: {'(keydown.escape)': 'closed.emit()'},
     template: `
         <div class="modal-backdrop" (click)="backdropClick($event)">
-            <form class="modal" role="dialog" aria-modal="true" aria-label="Nový playlist" (submit)="create($event)">
-                <h2>Nový playlist</h2>
+            <form class="modal" role="dialog" aria-modal="true" [attr.aria-label]="t('newPlaylist')" (submit)="create($event)">
+                <h2>{{ t('newPlaylist') }}</h2>
                 <input
                     #nameInput
                     type="text"
-                    aria-label="Název playlistu"
-                    placeholder="Název playlistu"
+                    [attr.aria-label]="t('playlistName')"
+                    [placeholder]="t('playlistName')"
                     autofocus
                     [maxLength]="maxName"
                     [value]="name()"
@@ -24,12 +25,12 @@ import {visibleSongs} from './song-utils';
                 />
                 <input
                     type="search"
-                    aria-label="Hledat písně do playlistu"
-                    placeholder="Hledat v názvech i textech písní…"
+                    [attr.aria-label]="t('searchPlaylistSongs')"
+                    [placeholder]="t('searchPlaceholder')"
                     [value]="query()"
                     (input)="query.set($any($event.target).value)"
                 />
-                <p class="muted" role="status">Vybráno {{ selected().size }} z {{ library.songs().length }}</p>
+                <p class="muted" role="status">{{ t('selectedCount', {selected: selected().size, total: library.songs().length}) }}</p>
                 <ul class="pick-list">
                     @for (song of results(); track song.id) {
                         <li>
@@ -42,12 +43,12 @@ import {visibleSongs} from './song-utils';
                             </label>
                         </li>
                     } @empty {
-                        <li class="muted">Žádné písně</li>
+                        <li class="muted">{{ t('noSongs') }}</li>
                     }
                 </ul>
                 <div class="actions">
-                    <button type="submit" class="primary" [disabled]="!canCreate()">Vytvořit</button>
-                    <button type="button" (click)="closed.emit()">Zrušit</button>
+                    <button type="submit" class="primary" [disabled]="!canCreate()">{{ t('create') }}</button>
+                    <button type="button" (click)="closed.emit()">{{ t('cancel') }}</button>
                 </div>
             </form>
         </div>
@@ -66,6 +67,7 @@ import {visibleSongs} from './song-utils';
     `,
 })
 export class PlaylistDialog {
+    protected readonly t = t;
     protected readonly library = inject(Library);
     public readonly closed = output<void>();
 

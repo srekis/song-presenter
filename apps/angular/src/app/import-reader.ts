@@ -1,3 +1,4 @@
+import {t} from './i18n/i18n';
 import {isPlaylistFileName, isSupportedFileName, type RawFile} from './import-validation';
 
 /** Files above this size are not read (a song is at most ~100 kB of text). */
@@ -23,7 +24,7 @@ async function readOne(file: File): Promise<RawFile> {
         return {fileName: file.name};
     }
     if (file.size > MaxReadBytes) {
-        return {fileName: file.name, readError: 'Soubor je příliš velký'};
+        return {fileName: file.name, readError: t('fileTooLarge')};
     }
     try {
         return {fileName: file.name, bytes: new Uint8Array(await file.arrayBuffer())};

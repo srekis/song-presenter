@@ -1,23 +1,20 @@
 @if (conflict(); as c) {
 <div class="modal-backdrop">
-  <div class="modal" role="dialog" aria-modal="true" aria-label="Konflikt úprav">
-    <h2>Píseň „{{ c.title }}“ mezitím někdo změnil</h2>
-    <p>
-      Novější verzi uložil(a) {{ author() }}. Můžete ponechat svůj text (uloží se jako další verze
-      nad tou jejich, jejich verze zůstane v historii), nebo svůj text zahodit.
-    </p>
+  <div class="modal" role="dialog" aria-modal="true" [attr.aria-label]="t('conflictTitle')">
+    <h2>{{ t('conflictHeading', {title: c.title}) }}</h2>
+    <p>{{ t('conflictBody', {author: author()}) }}</p>
     <div class="actions">
-      <button type="button" class="primary" (click)="keepMine()">Ponechat moji verzi</button>
-      <button type="button" (click)="takeTheirs()">Vzít jejich verzi</button>
+      <button type="button" class="primary" (click)="keepMine()">{{ t('keepMine') }}</button>
+      <button type="button" (click)="takeTheirs()">{{ t('takeTheirs') }}</button>
       <button type="button" (click)="comparing.set(!comparing())" [attr.aria-pressed]="comparing()">
-        Porovnat
+        {{ t('compare') }}
       </button>
-      <button type="button" (click)="later()">Rozhodnu později</button>
+      <button type="button" (click)="later()">{{ t('decideLater') }}</button>
     </div>
     @if (comparing()) {
-    <p class="muted">Červeně jejich verze, zeleně moje.</p>
+    <p class="muted">{{ t('diffLegend') }}</p>
     <!-- biome-ignore lint/a11y/useSemanticElements: a labelled region of the diff, not a form group -->
-    <div class="diff" role="group" aria-label="Rozdíly">
+    <div class="diff" role="group" [attr.aria-label]="t('differences')">
       @for (line of diff(); track $index) {
       <div [class]="line.type">{{ prefix(line.type) + line.text }}</div>
       }

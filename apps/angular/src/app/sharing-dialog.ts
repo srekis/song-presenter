@@ -1,4 +1,5 @@
 import {ChangeDetectionStrategy, Component, computed, inject, signal} from '@angular/core';
+import {t} from './i18n/i18n';
 import {Library} from './library';
 import {Sharing} from './sharing';
 
@@ -9,6 +10,7 @@ import {Sharing} from './sharing';
     templateUrl: './sharing-dialog.html',
 })
 export class SharingDialog {
+    protected readonly t = t;
     protected readonly library = inject(Library);
     protected readonly sharing = inject(Sharing);
     protected readonly session = computed(() => this.library.session());
@@ -50,7 +52,7 @@ export class SharingDialog {
         try {
             await action();
         } catch {
-            this.message.set('Operace se nezdařila. Zkontrolujte připojení a oprávnění.');
+            this.message.set(t('dialogOperationFailed'));
         } finally {
             this.working.set(false);
         }
@@ -69,19 +71,19 @@ export class SharingDialog {
             await navigator.clipboard.writeText(link);
             this.copied.set(code);
         } catch {
-            this.message.set('Odkaz se nepodařilo zkopírovat, označte ho a zkopírujte ručně.');
+            this.message.set(t('copyFailed'));
         }
     }
 
     protected remove(uid: string, name: string): Promise<void> {
-        if (!confirm(`Odebrat člena „${name}“ z knihovny?`)) {
+        if (!confirm(t('removeMemberConfirm', {name}))) {
             return Promise.resolve();
         }
         return this.guarded(() => this.session()?.removeMember(uid));
     }
 
     protected async leave(): Promise<void> {
-        if (!confirm('Opustit tuto knihovnu? Přístup získáte zpět jen novou pozvánkou.')) {
+        if (!confirm(t('leaveConfirm'))) {
             return;
         }
         await this.sharing.leave();
@@ -94,7 +96,7 @@ export class SharingDialog {
         this.message.set(null);
         const result = await this.sharing.uploadLocalSongs(this.selectedIds());
         if (result) {
-            this.message.set(`Nahráno ${result.uploaded}, přeskočeno ${result.skipped} (už ve sdílené knihovně).`);
+            this.message.set(t('uploadSummary', result));
         }
     }
 

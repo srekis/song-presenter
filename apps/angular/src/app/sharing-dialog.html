@@ -4,44 +4,42 @@
     class="modal"
     role="dialog"
     aria-modal="true"
-    aria-label="Sdílení knihovny"
+    [attr.aria-label]="t('sharingTitle')"
     (click)="$event.stopPropagation()"
   >
     <h2>{{ s.name() }}</h2>
     @if (message(); as text) {
     <p role="status">{{ text }}</p>
     } @if (s.isOwner()) {
-    <h3>Pozvánky</h3>
+    <h3>{{ t('invites') }}</h3>
     <div class="actions">
       <button type="button" (click)="createInvite()" [disabled]="working()">
-        Vytvořit pozvánku (platí 7 dní)
+        {{ t('createInvite') }}
       </button>
     </div>
     <ul>
       @for (invite of s.invites(); track invite.code) {
       <li>
-        <input type="text" readonly aria-label="Odkaz pozvánky" [value]="invite.link" />
+        <input type="text" readonly [attr.aria-label]="t('inviteLink')" [value]="invite.link" />
         <button type="button" (click)="copy(invite.link, invite.code)">
-          {{ copied() === invite.code ? 'Zkopírováno' : 'Kopírovat' }}
+          {{ copied() === invite.code ? t('copied') : t('copy') }}
         </button>
-        <button type="button" class="danger" (click)="revoke(invite.code)">Zrušit</button>
+        <button type="button" class="danger" (click)="revoke(invite.code)">{{ t('revoke') }}</button>
       </li>
       }
     </ul>
-    <p class="muted">
-      Odkaz se zobrazí jen při vytvoření; dříve vytvořené pozvánky nelze vypsat ani zrušit.
-    </p>
+    <p class="muted">{{ t('inviteNote') }}</p>
     }
 
-    <h3>Členové</h3>
+    <h3>{{ t('members') }}</h3>
     <ul>
       @for (member of s.members(); track member.uid) {
       <li>
         <span class="grow">{{ member.displayName }}</span>
-        <span class="muted">{{ member.role === 'owner' ? 'vlastník' : 'editor' }}</span>
+        <span class="muted">{{ member.role === 'owner' ? t('roleOwner') : t('roleEditor') }}</span>
         @if (s.isOwner() && member.uid !== s.uid) {
         <button type="button" class="danger" (click)="remove(member.uid, member.displayName)">
-          Odebrat
+          {{ t('removeMember') }}
         </button>
         }
       </li>
@@ -49,11 +47,11 @@
     </ul>
     @if (!s.isOwner()) {
     <div class="actions">
-      <button type="button" class="danger" (click)="leave()">Opustit knihovnu</button>
+      <button type="button" class="danger" (click)="leave()">{{ t('leaveLibrary') }}</button>
     </div>
     }
 
-    <h3>Nahrát místní písně do sdílené knihovny</h3>
+    <h3>{{ t('uploadLocalHeading') }}</h3>
     @if (library.localUserSongs().length) {
     <ul>
       @for (song of library.localUserSongs(); track song.id) {
@@ -66,34 +64,34 @@
       }
     </ul>
     <div class="actions">
-      <button type="button" (click)="toggleAll()">Vybrat vše / nic</button>
+      <button type="button" (click)="toggleAll()">{{ t('toggleAll') }}</button>
       <button
         type="button"
         class="primary"
         (click)="upload()"
         [disabled]="sharing.busy() || !selectedIds().length"
       >
-        Nahrát místní písně do sdílené knihovny
+        {{ t('uploadLocalHeading') }}
       </button>
     </div>
     } @else {
-    <p class="muted">V místní knihovně nejsou žádné vlastní písně.</p>
+    <p class="muted">{{ t('noLocalSongs') }}</p>
     }
 
-    <h3>Koš</h3>
+    <h3>{{ t('trash') }}</h3>
     <ul>
       @for (song of s.trash(); track song.id) {
       <li>
         <span class="grow">{{ song.title }}</span>
-        <button type="button" (click)="s.restoreSong(song.id)">Obnovit</button>
+        <button type="button" (click)="s.restoreSong(song.id)">{{ t('restore') }}</button>
       </li>
       } @empty {
-      <li class="muted">Koš je prázdný.</li>
+      <li class="muted">{{ t('trashEmpty') }}</li>
       }
     </ul>
 
     <div class="actions">
-      <button type="button" (click)="close()">Zavřít</button>
+      <button type="button" (click)="close()">{{ t('close') }}</button>
     </div>
   </div>
 </div>

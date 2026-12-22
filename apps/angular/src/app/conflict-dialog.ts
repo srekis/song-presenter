@@ -1,4 +1,5 @@
 import {ChangeDetectionStrategy, Component, computed, input, output, signal} from '@angular/core';
+import {t} from './i18n/i18n';
 import {diffLines} from './shared/line-diff';
 import type {SharedSession} from './shared/shared-session';
 
@@ -9,6 +10,7 @@ import type {SharedSession} from './shared/shared-session';
     templateUrl: './conflict-dialog.html',
 })
 export class ConflictDialog {
+    protected readonly t = t;
     public readonly session = input.required<SharedSession>();
     /** Emitted after "keep mine" or "take theirs" so the editor can close. */
     public readonly resolved = output<void>();

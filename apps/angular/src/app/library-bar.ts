@@ -1,7 +1,8 @@
 import {ChangeDetectionStrategy, Component, computed, inject} from '@angular/core';
 import {AuthService} from './auth';
+import {t} from './i18n/i18n';
 import {Library} from './library';
-import {SyncLabels} from './shared/conflict';
+import {syncLabelOf} from './shared/conflict';
 import {Sharing} from './sharing';
 
 const NewLibrary = '__new';
@@ -14,6 +15,7 @@ const NewLibrary = '__new';
     styleUrl: './library-bar.css',
 })
 export class LibraryBar {
+    protected readonly t = t;
     protected readonly auth = inject(AuthService);
     protected readonly library = inject(Library);
     protected readonly sharing = inject(Sharing);
@@ -22,25 +24,25 @@ export class LibraryBar {
     protected readonly activeId = computed(() => this.library.session()?.libraryId ?? '');
     protected readonly syncLabel = computed(() => {
         const session = this.library.session();
-        return session ? SyncLabels[session.sync()] : '';
+        return session ? syncLabelOf(session.sync()) : '';
     });
 
     /** What the app is waiting for right now (empty when idle); shown with a spinner. */
     protected readonly busyLabel = computed(() => {
         const session = this.library.session();
         if (!this.auth.resolved()) {
-            return 'Ověřuji přihlášení…';
+            return t('checkingSignIn');
         }
         if (this.sharing.busy()) {
-            return 'Probíhá operace se sdílenou knihovnou…';
+            return t('libraryOperation');
         }
         if (session && !session.loaded()) {
-            return 'Načítám písně ze serveru…';
+            return t('loadingFromServer');
         }
         if (session?.fromCache()) {
-            return 'Synchronizuji se serverem…';
+            return t('syncing');
         }
-        return session?.sync() === 'saving' ? 'Odesílám změny na server…' : '';
+        return session?.sync() === 'saving' ? t('sendingChanges') : '';
     });
 
     protected select(event: Event): void {
@@ -48,7 +50,7 @@ export class LibraryBar {
         const value = select.value;
         if (value === NewLibrary) {
             select.value = this.activeId();
-            const name = prompt('Název nové sdílené knihovny');
+            const name = prompt(t('newLibraryPrompt'));
             if (name?.trim()) {
                 this.sharing.createLibrary(name);
             }

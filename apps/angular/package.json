@@ -8,7 +8,7 @@
         "dev": "ng serve",
         "build": "ng build --base-href \"${BASE_PATH:-/}\"",
         "test": "ng test --watch=false",
-        "lint": "ngc -p tsconfig.app.json --noEmit && ngc -p tsconfig.spec.json --noEmit"
+        "lint": "ngc -p tsconfig.app.json --noEmit && ngc -p tsconfig.spec.json --noEmit && node scripts/check-i18n.mjs"
     },
     "dependencies": {
         "@angular/common": "^22.3.0",

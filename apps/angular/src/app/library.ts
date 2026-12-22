@@ -1,10 +1,11 @@
 import {computed, effect, Injectable, inject, signal, untracked} from '@angular/core';
 import {DemoSongs} from './demo-songs';
+import {t} from './i18n/i18n';
 import type {Playlist, StoredSong} from './models';
 import * as pl from './playlist';
 import {chunk, UploadChunk} from './shared/chunk';
 import type {SharedSession} from './shared/shared-session';
-import {DefaultTitle, describeSong, mergeSongs, NewSongSource, visibleSongs} from './song-utils';
+import {defaultTitle, describeSong, mergeSongs, newSongSource, visibleSongs} from './song-utils';
 import {SongStorage} from './storage';
 
 export interface ImportSong {
@@ -26,7 +27,7 @@ export interface ImportResult {
 }
 
 function describe(error: unknown): string {
-    return error instanceof Error && error.message ? error.message : 'Uložení se nezdařilo';
+    return error instanceof Error && error.message ? error.message : t('saveFailed');
 }
 
 function newId(): string {
@@ -116,7 +117,7 @@ export class Library {
     }
 
     /** Adds a user song; its title comes from the source's `{title:}`, else `fallbackTitle`. */
-    public async addSong(source = NewSongSource, fallbackTitle = ''): Promise<string> {
+    public async addSong(source = newSongSource(), fallbackTitle = ''): Promise<string> {
         const session = this.session();
         if (session) {
             return session.addSong(source, fallbackTitle);
@@ -133,7 +134,7 @@ export class Library {
             session.saveSong(id, source);
             return;
         }
-        const previous = this.songs().find((s) => s.id === id)?.title ?? DefaultTitle;
+        const previous = this.songs().find((s) => s.id === id)?.title ?? defaultTitle();
         await this.putSong({id, title: describeSong(source, previous).title, source});
     }
 

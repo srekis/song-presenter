@@ -1,21 +1,26 @@
 <div class="modal-backdrop">
-  <div class="modal import" role="dialog" aria-modal="true" aria-label="Import písní" tabindex="-1">
-    <h2>Import písní</h2>
+  <div
+    class="modal import"
+    role="dialog"
+    aria-modal="true"
+    [attr.aria-label]="t('importTitle')"
+    tabindex="-1"
+  >
+    <h2>{{ t('importTitle') }}</h2>
     @switch (phase()) { @case ('reading') {
-    <p role="status">Čtu soubory {{ progress().done }}/{{ progress().total }}…</p>
+    <p role="status">{{ t('readingFiles', {done: progress().done, total: progress().total}) }}</p>
     } @case ('saving') {
-    <p role="status">{{ stage() }} {{ progress().done }}/{{ progress().total }}…</p>
+    <p role="status">
+      {{ t(stage()) }} {{ progress().done }}/{{ progress().total }}…
+    </p>
     } @case ('done') { @if (result(); as r) {
     <p role="status">
-      Importováno {{ r.imported }}, přeskočeno {{ r.skipped }}, chyby {{ r.failures.length }}
+      {{ t('importSummary', {imported: r.imported, skipped: r.skipped, failed: r.failures.length}) }}
     </p>
     @if (r.queued) {
-    <p class="muted" role="status">
-      {{ r.queued }} písní čeká na odeslání na server (není připojení) – uloží se po obnovení
-      spojení.
-    </p>
+    <p class="muted" role="status">{{ t('queuedSongs', {n: r.queued}) }}</p>
     } @if (r.failures.length) {
-    <h3>Neuložené písně</h3>
+    <h3>{{ t('unsavedSongs') }}</h3>
     <ul class="failures">
       @for (f of r.failures; track $index) {
       <li><span class="grow">{{ f.fileName }}</span> <span class="muted">{{ f.message }}</span></li>
@@ -23,8 +28,7 @@
     </ul>
     } } @if (playlistsResult(); as p) {
     <p role="status">
-      Playlisty: vytvořeno {{ p.created }}, vynecháno {{ p.skipped }}; položek nenalezeno {{
-      p.unmatched }}
+      {{ t('playlistSummary', {created: p.created, skipped: p.skipped, unmatched: p.unmatched}) }}
     </p>
     <div class="outcomes">
       @for (o of p.outcomes; track $index) { @if (o.problem || o.unmatched.length) {
@@ -32,8 +36,9 @@
         <summary>
           {{ o.name }}
           <span class="muted"
-            >{{ o.problem ? '· ' + o.problem + ' ' : '' }}· nenalezeno {{ o.unmatched.length
-            }}</span
+            >{{ o.problem ? '· ' + o.problem + ' ' : '' }}· {{
+            t('notFoundCount', {n: o.unmatched.length})
+          }}</span
           >
         </summary>
         <ul class="failures">
@@ -46,20 +51,21 @@
     </div>
     }
     <div class="actions">
-      <button type="button" class="primary" (click)="close()">Zavřít</button>
+      <button type="button" class="primary" (click)="close()">{{ t('close') }}</button>
     </div>
     } @default {
     <p class="summary" role="status">
-      Vybráno {{ selectedCount() }} z {{ counts().total }} souborů · {{ counts().ok }} v pořádku ·
-      {{ counts().warning }} s varováním · {{ counts().error }} chyb @if (playlists().length) { ·
-      Playlisty {{ selectedPlaylistCount() }} z {{ playlists().length }} }
+      {{ t('selectionSummary', {selected: selectedCount(), total: counts().total, ok: counts().ok, warning: counts().warning, error: counts().error}) }}
+      @if (playlists().length) {
+      · {{ t('playlistsSelection', {selected: selectedPlaylistCount(), total: playlists().length}) }}
+      }
     </p>
     @if (onlyPlaylists()) {
-    <p class="muted">Soubory písní nejsou vybrané - párování podle názvu</p>
+    <p class="muted">{{ t('onlyPlaylistsHint') }}</p>
     }
     <div class="toolbar">
       <!-- biome-ignore lint/a11y/useSemanticElements: a styled chip row; a fieldset would change the layout -->
-      <div class="chips" role="group" aria-label="Filtr">
+      <div class="chips" role="group" [attr.aria-label]="t('filter')">
         @for (f of filters(); track f.id) {
         <button
           type="button"
@@ -71,11 +77,11 @@
         </button>
         }
       </div>
-      <button type="button" (click)="selectSuitable()">Označit vše vhodné</button>
-      <button type="button" (click)="clearSelection()">Zrušit výběr</button>
+      <button type="button" (click)="selectSuitable()">{{ t('selectSuitable') }}</button>
+      <button type="button" (click)="clearSelection()">{{ t('clearSelection') }}</button>
     </div>
     @if (!onlyPlaylists()) {
-    <ul class="rows" aria-label="Soubory k importu">
+    <ul class="rows" [attr.aria-label]="t('filesToImport')">
       @for (item of shown(); track item.id) {
       <li [class]="'row ' + item.status">
         <label class="pick">
@@ -97,8 +103,7 @@
           [class.warning]="item.status === 'warning'"
           [class.error]="item.status === 'error'"
         >
-          {{ item.status === 'ok' ? 'V pořádku' : item.status === 'warning' ? 'Varování' : 'Chyba'
-          }}
+          {{ t(itemKeys[item.status]) }}
         </span>
         @if (item.issues.length) {
         <span class="issues muted">
@@ -109,23 +114,23 @@
         }
       </li>
       } @empty {
-      <li class="muted">Žádné soubory v tomto filtru</li>
+      <li class="muted">{{ t('noFilesInFilter') }}</li>
       }
     </ul>
     } @if (playlists().length) {
-    <h3>Playlisty ({{ playlists().length }})</h3>
+    <h3>{{ t('playlistsCount', {n: playlists().length}) }}</h3>
     <datalist id="import-song-titles">
       @for (c of poolTitles(); track c.key) {
       <option [value]="c.title"></option>
       }
     </datalist>
-    <ul class="rows playlists" aria-label="Playlisty k importu">
+    <ul class="rows playlists" [attr.aria-label]="t('playlistsToImport')">
       @for (row of playlistRows(); track row.playlist.id) {
       <li class="plrow" [class.error]="row.playlist.error">
         <div class="plhead">
           <input
             type="checkbox"
-            [attr.aria-label]="'Importovat playlist ' + row.name"
+            [attr.aria-label]="t('importPlaylist', {name: row.name})"
             [checked]="selectedPlaylists().has(row.playlist.id)"
             [disabled]="!!row.playlist.error"
             (change)="togglePlaylist(row.playlist.id)"
@@ -137,7 +142,7 @@
           <input
             type="text"
             class="plname grow"
-            aria-label="Název playlistu"
+            [attr.aria-label]="t('playlistName')"
             [maxLength]="maxName"
             [value]="row.name"
             (input)="rename(row.playlist.id, $event)"
@@ -147,15 +152,14 @@
             [attr.aria-expanded]="expanded().has(row.playlist.id)"
             (click)="toggleExpanded(row.playlist.id)"
           >
-            Položky ({{ row.entries.length }})
+            {{ t('entries', {n: row.entries.length}) }}
           </button>
           }
         </div>
         @if (!row.playlist.error) {
         <div class="plmeta muted">
-          přesně {{ row.counts.exact }} · přibližně {{ row.counts.approx }} · návrhů {{
-          row.counts.suggested }} · nenalezeno {{ row.counts.missing }} @if (row.exists) {
-          <span class="warn"> · Playlist se stejným názvem už existuje</span>
+          {{ t('matchSummary', row.counts) }} @if (row.exists) {
+          <span class="warn"> · {{ t('playlistExists') }}</span>
           } @for (w of row.playlist.warnings; track w) { <span> · {{ w }}</span> }
         </div>
         @if (expanded().has(row.playlist.id)) {
@@ -164,7 +168,7 @@
           <li class="entry">
             <span class="grow">{{ e.entry }}</span>
             <span class="badge" [class.warning]="e.status === 'suggested' || e.status === 'approx'"
-              >{{ statusLabels[e.status] }}</span
+              >{{ t(statusKeys[e.status]) }}</span
             >
             @if (e.key) {
             <span class="title">{{ titleOf(e.key) }}</span>
@@ -177,17 +181,17 @@
                 type="button"
                 (click)="acceptSuggestion(row.playlist.id, $index, e.match.suggestion)"
               >
-                Přijmout: {{ titleOf(e.match.suggestion) }}
+                {{ t('acceptSuggestion', {title: titleOf(e.match.suggestion)}) }}
               </button>
               }
               <input
                 type="text"
                 list="import-song-titles"
-                placeholder="Jiná píseň…"
-                aria-label="Vybrat jinou píseň"
+                [placeholder]="t('otherSong')"
+                [attr.aria-label]="t('pickOtherSong')"
                 (change)="pickSong(row.playlist.id, $index, $event)"
               />
-              <button type="button" (click)="skipEntry(row.playlist.id, $index)">Přeskočit</button>
+              <button type="button" (click)="skipEntry(row.playlist.id, $index)">{{ t('skip') }}</button>
             </span>
             }
           </li>
@@ -205,9 +209,9 @@
         [disabled]="phase() === 'saving' || selectedCount() + selectedPlaylistCount() === 0"
         (click)="save()"
       >
-        Importovat vybrané ({{ selectedCount() + selectedPlaylistCount() }})
+        {{ t('importSelected', {n: selectedCount() + selectedPlaylistCount()}) }}
       </button>
-      <button type="button" (click)="close()">Zrušit</button>
+      <button type="button" (click)="close()">{{ t('cancel') }}</button>
     </div>
     } }
   </div>

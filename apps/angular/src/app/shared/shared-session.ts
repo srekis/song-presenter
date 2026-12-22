@@ -1,6 +1,7 @@
 import {computed, signal, type WritableSignal} from '@angular/core';
+import {t} from '../i18n/i18n';
 import type {Playlist, SongEntry} from '../models';
-import {DefaultTitle, describeSong, toEntry} from '../song-utils';
+import {defaultTitle, describeSong, toEntry} from '../song-utils';
 import {dedupeForUpload, UploadChunk} from './chunk';
 import {isConflict, isWriteRejection, type SyncState, syncState} from './conflict';
 import {classifyDraft, type DraftStore} from './drafts';
@@ -64,18 +65,18 @@ function messageOf(error: unknown): string {
     }
     const code = (error as {code?: string} | null)?.code ?? '';
     if (code.includes('permission-denied')) {
-        return 'Na tuto akci nemáte oprávnění.';
+        return t('actionForbidden');
     }
     if (code.includes('unavailable')) {
-        return 'Není připojení k serveru.';
+        return t('noConnection');
     }
-    return 'Operace se nezdařila.';
+    return t('operationFailedShort');
 }
 
 function uploadMessageOf(error: unknown): string {
     const code = (error as {code?: string} | null)?.code ?? '';
     if (code.includes('permission-denied')) {
-        return 'Nemáte oprávnění zapisovat do této knihovny (zkontrolujte členství a pravidla Firestoru).';
+        return t('uploadForbidden');
     }
     if (code.includes('unavailable')) {
         return messageOf(error);
@@ -123,7 +124,7 @@ export class SharedSession {
     public readonly trash = computed(() =>
         this.remoteSongs()
             .filter((s) => s.deleted)
-            .map((s) => ({...s, title: s.title || DefaultTitle}))
+            .map((s) => ({...s, title: s.title || defaultTitle()}))
             .sort((a, b) => a.title.localeCompare(b.title, 'cs')),
     );
     public readonly playlists = computed<Array<Playlist>>(() =>
@@ -258,7 +259,7 @@ export class SharedSession {
     }
 
     public memberName(uid: string): string {
-        return this.members().find((m) => m.uid === uid)?.displayName || 'Neznámý uživatel';
+        return this.members().find((m) => m.uid === uid)?.displayName || t('unknownUser');
     }
 
     // --- songs ---------------------------------------------------------------
@@ -412,13 +413,13 @@ export class SharedSession {
                 return;
             }
         }
-        this.error.set(`Uložení písně se nezdařilo. ${messageOf(error)} Text je uložen v zařízení.`);
+        this.error.set(t('songSaveFailed', {reason: messageOf(error)}));
     }
 
     private openConflict(theirs: RemoteSong, mine: string, baseVersion: number, origin: ConflictState['origin']): void {
         this.conflict.set({
             songId: theirs.id,
-            title: theirs.title || DefaultTitle,
+            title: theirs.title || defaultTitle(),
             mine,
             theirs,
             baseVersion,
@@ -504,7 +505,7 @@ export class SharedSession {
             }
             found.push({
                 songId: draft.songId,
-                title: remote.title || DefaultTitle,
+                title: remote.title || defaultTitle(),
                 mine: draft.source,
                 theirs: remote,
                 baseVersion: draft.baseVersion,
@@ -625,7 +626,7 @@ export class SharedSession {
         try {
             const acknowledged = await Promise.race([commit.then(() => true as const), timeout]);
             if (!acknowledged) {
-                commit.catch((e: unknown) => this.error.set(`Import se nezdařil. ${uploadMessageOf(e)}`));
+                commit.catch((e: unknown) => this.error.set(t('importFailed', {reason: uploadMessageOf(e)})));
             }
             return acknowledged;
         } finally {

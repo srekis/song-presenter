@@ -1,3 +1,4 @@
+import {t} from '../i18n/i18n';
 import {describeSong} from '../song-utils';
 
 /** Marker for `serverTimestamp()`; the Firestore store translates it. */
@@ -16,8 +17,6 @@ export const MaxSource = 100_000;
 export const MaxTitle = 200;
 export const MaxName = 100;
 export const MaxPlaylistSongs = 500;
-/** Mirror name written at join time; the real name is resolved from the library document. */
-export const PlaceholderLibraryName = 'Sdílená knihovna';
 
 export type Role = 'owner' | 'editor';
 
@@ -29,7 +28,7 @@ function clip(text: string, max: number): string {
 
 function songFields(source: string, fallbackTitle: string): {title: string; subtitle?: string} {
     if (source.length > MaxSource) {
-        throw new PlanError('Píseň je příliš dlouhá.');
+        throw new PlanError(t('planSongTooLong'));
     }
     const {title, subtitle} = describeSong(source, fallbackTitle);
     return {
@@ -45,7 +44,7 @@ const membership = (uid: string, libraryId: string) => `users/${uid}/memberships
 export function planCreateLibrary(p: {libraryId: string; name: string; uid: string; displayName: string}): Array<WriteOp> {
     const name = clip(p.name, MaxName);
     if (!name) {
-        throw new PlanError('Název knihovny nesmí být prázdný.');
+        throw new PlanError(t('planLibraryNameEmpty'));
     }
     return [
         {
@@ -85,7 +84,8 @@ export function planJoin(p: {libraryId: string; uid: string; displayName: string
         {
             type: 'set',
             path: membership(p.uid, p.libraryId),
-            data: {libraryId: p.libraryId, name: PlaceholderLibraryName, role: 'editor'},
+            // Mirror name; the real name is resolved from the library document.
+            data: {libraryId: p.libraryId, name: t('sharedLibrary'), role: 'editor'},
         },
     ];
 }
@@ -161,10 +161,10 @@ function playlistWrite(
 ): WriteOp {
     const name = clip(p.name, MaxName);
     if (!name) {
-        throw new PlanError('Název playlistu nesmí být prázdný.');
+        throw new PlanError(t('planPlaylistNameEmpty'));
     }
     if (p.songIds.length > MaxPlaylistSongs) {
-        throw new PlanError('Playlist je příliš dlouhý.');
+        throw new PlanError(t('planPlaylistTooLong'));
     }
     return {
         type: 'set',
@@ -257,7 +257,7 @@ export function planLeadSession(p: {
             path: `${lib(p.libraryId)}/sessions/${p.sessionId}`,
             data: {
                 leaderUid: p.uid,
-                leaderName: clip(p.displayName, MaxName) || 'Vedoucí',
+                leaderName: clip(p.displayName, MaxName) || t('leaderFallback'),
                 songId: p.state.songId,
                 playlistId: p.state.playlistId ?? null,
                 transpose: Math.trunc(p.state.transpose),

@@ -1,5 +1,6 @@
 import {effect, Injectable, InjectionToken, inject, signal, untracked} from '@angular/core';
 import {AuthService} from './auth';
+import {t} from './i18n/i18n';
 import {Library} from './library';
 import {isWriteRejection} from './shared/conflict';
 import {DraftStore} from './shared/drafts';
@@ -165,9 +166,7 @@ export class Sharing {
             this.switchTo(state.libraryId);
             this.finishJoin();
         } catch (e) {
-            const message = isWriteRejection(e)
-                ? 'Připojení se nezdařilo: pozvánka je neplatná nebo vypršela.'
-                : 'Připojení se nezdařilo. Zkontrolujte připojení k internetu.';
+            const message = isWriteRejection(e) ? t('joinRejected') : t('joinFailed');
             this.join.set({...state, phase: 'error', message});
         }
     }
@@ -209,10 +208,10 @@ export class Sharing {
         try {
             const invite = await (await this.getStore()).getInvite(code);
             if (!invite) {
-                return fail('Pozvánka neexistuje nebo byla zrušena.');
+                return fail(t('inviteMissing'));
             }
             if (invite.expiresAtMs !== null && invite.expiresAtMs < Date.now()) {
-                return fail('Pozvánka vypršela.');
+                return fail(t('inviteExpired'));
             }
             if (this.memberships().some((m) => m.libraryId === invite.libraryId)) {
                 this.switchTo(invite.libraryId);
@@ -225,11 +224,7 @@ export class Sharing {
                 expiresAtMs: invite.expiresAtMs,
             });
         } catch (e) {
-            fail(
-                isWriteRejection(e)
-                    ? 'Pozvánku nelze ověřit: nemáte oprávnění.'
-                    : 'Pozvánku se nepodařilo načíst. Zkontrolujte připojení k internetu.',
-            );
+            fail(isWriteRejection(e) ? t('inviteForbidden') : t('inviteLoadFailed'));
         }
     }
 
@@ -383,11 +378,11 @@ export class Sharing {
         try {
             await action();
         } catch (e) {
-            let message = 'Operace se nezdařila. Zkontrolujte připojení k internetu.';
+            let message = t('operationFailed');
             if (e instanceof PlanError) {
                 message = e.message;
             } else if (isWriteRejection(e)) {
-                message = 'Na tuto akci nemáte oprávnění.';
+                message = t('actionForbidden');
             }
             this.error.set(message);
         } finally {

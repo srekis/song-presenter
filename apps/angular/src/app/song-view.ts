@@ -25,11 +25,13 @@ import {
     runFit,
 } from './fit-layout';
 import {HistoryDialog} from './history-dialog';
+import type {MessageKey} from './i18n/cs';
+import {t} from './i18n/i18n';
 import {Icon} from './icon';
 import {Library} from './library';
 import type {SongEntry} from './models';
 import {Screen} from './screen';
-import {SyncLabels} from './shared/conflict';
+import {syncLabelOf} from './shared/conflict';
 import {SongLines} from './song-lines';
 import {isEditableTarget, keyDirection, neighbourId} from './song-navigation';
 import {exportFileName} from './song-utils';
@@ -54,6 +56,7 @@ const MmToPx = 96 / 25.4;
     host: {'(document:keydown)': 'onKeydown($event)'},
 })
 export class SongView {
+    protected readonly t = t;
     protected readonly library = inject(Library);
     protected readonly screen = inject(Screen);
 
@@ -146,7 +149,7 @@ export class SongView {
     protected readonly toolsOpen = signal(false);
     protected readonly syncLabel = computed(() => {
         const session = this.library.session();
-        return session ? SyncLabels[session.songSync(this.song().id)] : '';
+        return session ? syncLabelOf(session.songSync(this.song().id)) : '';
     });
 
     protected restoreRevision(source: string): void {
@@ -407,13 +410,13 @@ export class SongView {
     }
 
     protected remove(): void {
-        let label = 'Smazat píseň';
+        let key: MessageKey = 'deleteSongConfirm';
         if (this.song().demo) {
-            label = 'Skrýt ukázkovou píseň';
+            key = 'hideDemoConfirm';
         } else if (this.library.session()) {
-            label = 'Smazat píseň (půjde obnovit z koše)';
+            key = 'deleteSharedSongConfirm';
         }
-        if (confirm(`${label} „${this.song().title}“?`)) {
+        if (confirm(t(key, {title: this.song().title}))) {
             this.library.deleteSong(this.song().id);
         }
     }

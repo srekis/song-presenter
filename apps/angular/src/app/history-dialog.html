@@ -3,14 +3,14 @@
     class="modal"
     role="dialog"
     aria-modal="true"
-    aria-label="Historie písně"
+    [attr.aria-label]="t('historyTitle')"
     (click)="$event.stopPropagation()"
   >
-    <h2>Historie</h2>
+    <h2>{{ t('history') }}</h2>
     @if (failed()) {
-    <p class="error" role="alert">Historii se nepodařilo načíst (jste offline?).</p>
+    <p class="error" role="alert">{{ t('historyFailed') }}</p>
     } @else if (!revisions()) {
-    <p class="muted">Načítání…</p>
+    <p class="muted">{{ t('loading') }}</p>
     } @else {
     <ul>
       @for (rev of revisions(); track rev.version) {
@@ -21,23 +21,23 @@
           [attr.aria-pressed]="selected() === rev"
           (click)="selected.set(rev)"
         >
-          verze {{ rev.version }} · {{ session().memberName(rev.updatedBy) }} · {{
+          {{ t('version', {n: rev.version}) }} · {{ session().memberName(rev.updatedBy) }} · {{
           date(rev.updatedAtMs) }}
         </button>
       </li>
       } @empty {
-      <li class="muted">Žádné verze.</li>
+      <li class="muted">{{ t('noVersions') }}</li>
       }
     </ul>
     @if (selected(); as rev) {
     <!-- biome-ignore lint/a11y/useSemanticElements: a labelled preview of the revision -->
-    <pre class="diff" role="region" aria-label="Náhled verze">{{ rev.source }}</pre>
+    <pre class="diff" role="region" [attr.aria-label]="t('revisionPreview')">{{ rev.source }}</pre>
     <div class="actions">
-      <button type="button" class="primary" (click)="restore.emit(rev.source)">Obnovit</button>
+      <button type="button" class="primary" (click)="restore.emit(rev.source)">{{ t('restore') }}</button>
     </div>
     } }
     <div class="actions">
-      <button type="button" (click)="closed.emit()">Zavřít</button>
+      <button type="button" (click)="closed.emit()">{{ t('close') }}</button>
     </div>
   </div>
 </div>

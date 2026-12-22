@@ -1,4 +1,5 @@
 import {ChangeDetectionStrategy, Component, DestroyRef, inject, input, type OnInit, output, signal} from '@angular/core';
+import {locale, t} from './i18n/i18n';
 import type {SharedSession} from './shared/shared-session';
 import type {RemoteRevision} from './shared/shared-store';
 
@@ -9,6 +10,7 @@ import type {RemoteRevision} from './shared/shared-store';
     templateUrl: './history-dialog.html',
 })
 export class HistoryDialog implements OnInit {
+    protected readonly t = t;
     public readonly session = input.required<SharedSession>();
     public readonly songId = input.required<string>();
     public readonly restore = output<string>();
@@ -38,6 +40,6 @@ export class HistoryDialog implements OnInit {
     }
 
     protected date(ms: number | null): string {
-        return ms === null ? 'právě teď' : new Date(ms).toLocaleString('cs-CZ');
+        return ms === null ? t('justNow') : new Date(ms).toLocaleString(locale());
     }
 }

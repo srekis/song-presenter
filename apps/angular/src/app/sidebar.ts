@@ -1,4 +1,6 @@
 import {afterRenderEffect, ChangeDetectionStrategy, Component, computed, ElementRef, inject, output, signal} from '@angular/core';
+import {t} from './i18n/i18n';
+import {LanguageSwitcher} from './language-switcher';
 import {Library} from './library';
 import {LibraryBar} from './library-bar';
 import {PlaylistDialog} from './playlist-dialog';
@@ -7,11 +9,12 @@ import {PlaylistDialog} from './playlist-dialog';
 @Component({
     selector: 'app-sidebar',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [LibraryBar, PlaylistDialog],
+    imports: [LibraryBar, LanguageSwitcher, PlaylistDialog],
     templateUrl: './sidebar.html',
     styleUrl: './sidebar.css',
 })
 export class Sidebar {
+    protected readonly t = t;
     protected readonly library = inject(Library);
     public readonly newSong = output<void>();
     public readonly importFiles = output<Array<File>>();
@@ -43,7 +46,7 @@ export class Sidebar {
 
     protected renamePlaylist(): void {
         const playlist = this.library.activePlaylist();
-        const name = playlist && prompt('Nový název playlistu', playlist.name);
+        const name = playlist && prompt(t('renamePlaylistPrompt'), playlist.name);
         if (playlist && name) {
             this.library.renamePlaylist(playlist.id, name);
         }
@@ -51,7 +54,7 @@ export class Sidebar {
 
     protected deletePlaylist(): void {
         const playlist = this.library.activePlaylist();
-        if (playlist && confirm(`Smazat playlist „${playlist.name}“?`)) {
+        if (playlist && confirm(t('deletePlaylistConfirm', {name: playlist.name}))) {
             this.library.deletePlaylist(playlist.id);
         }
     }

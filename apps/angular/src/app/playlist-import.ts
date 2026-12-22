@@ -1,3 +1,4 @@
+import {t} from './i18n/i18n';
 import {decodeBytes, fallbackTitleOf, normalizeSource, type RawFile} from './import-validation';
 
 export const MaxPlaylistName = 100;
@@ -17,15 +18,6 @@ export interface ParsedPlaylist {
     error?: string;
 }
 
-const Text = {
-    unreadable: 'Soubor se nepodařilo přečíst',
-    badEncoding: 'Neplatné kódování znaků',
-    empty: 'Prázdný soubor',
-    tooMany: `Playlist má víc než ${MaxPlaylistEntries} položek`,
-    nameTooLong: `Název zkrácen na ${MaxPlaylistName} znaků`,
-    recoded: 'Kódování převedeno z Windows-1250',
-};
-
 const collapse = (text: string) => text.replace(/\s+/g, ' ').trim();
 
 /** Pure parser of one `.lst` file (UTF-8 with or without BOM, else Windows-1250; any line ends). */
@@ -39,14 +31,14 @@ export function parsePlaylistFile(id: number, file: RawFile): ParsedPlaylist {
         warnings: [],
     };
     if (file.readError !== undefined || !file.bytes) {
-        return {...base, error: file.readError || Text.unreadable};
+        return {...base, error: file.readError || t('issueUnreadable')};
     }
     const decoded = decodeBytes(file.bytes);
     if (decoded.failed) {
-        return {...base, error: Text.badEncoding};
+        return {...base, error: t('issueBadEncoding')};
     }
     if (decoded.recoded) {
-        base.warnings.push(Text.recoded);
+        base.warnings.push(t('issueRecoded'));
     }
 
     const lines = normalizeSource(decoded.text)
@@ -55,13 +47,13 @@ export function parsePlaylistFile(id: number, file: RawFile): ParsedPlaylist {
         .filter((line) => line !== '');
     const [first, ...rest] = lines;
     if (first === undefined) {
-        return {...base, error: Text.empty};
+        return {...base, error: t('issueEmpty')};
     }
 
     let name = first;
     if (name.length > MaxPlaylistName) {
         name = name.slice(0, MaxPlaylistName).trimEnd();
-        base.warnings.push(Text.nameTooLong);
+        base.warnings.push(t('issuePlaylistNameTooLong', {max: MaxPlaylistName}));
     }
     const entries: Array<string> = [];
     const seen = new Set<string>();
@@ -74,13 +66,13 @@ export function parsePlaylistFile(id: number, file: RawFile): ParsedPlaylist {
     }
     const duplicates = rest.length - entries.length;
     if (duplicates > 0) {
-        base.warnings.push(`Odstraněno duplicitních položek: ${duplicates}`);
+        base.warnings.push(t('issueDuplicatesRemoved', {n: duplicates}));
     }
     const parsed = {...base, name, entries, duplicates};
-    return entries.length > MaxPlaylistEntries ? {...parsed, error: Text.tooMany} : parsed;
+    return entries.length > MaxPlaylistEntries ? {...parsed, error: t('issuePlaylistTooMany', {max: MaxPlaylistEntries})} : parsed;
 }
 
 /** SongBook's pseudo list that contains every song; not worth importing as a playlist. */
 export function isAllSongsList(name: string): boolean {
-    return /^[\s-]*v[sš]echny\s+skladby[\s-]*$/i.test(name.normalize('NFC'));
+    return /^[\s-]*v[s\u0161]echny\s+skladby[\s-]*$/i.test(name.normalize('NFC'));
 }

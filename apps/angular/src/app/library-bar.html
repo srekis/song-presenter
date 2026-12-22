@@ -10,10 +10,10 @@
   />
   }
   <span class="name" [title]="user.displayName">{{ user.displayName }}</span>
-  <button type="button" (click)="auth.signOut()">Odhlásit</button>
+  <button type="button" (click)="auth.signOut()">{{ t('signOut') }}</button>
   } @else {
   <button type="button" (click)="auth.signIn()" [disabled]="auth.busy()">
-    Přihlásit se přes Google
+    {{ t('signInGoogle') }}
   </button>
   }
 </div>
@@ -24,30 +24,28 @@
 <p class="error" role="alert">{{ message }}</p>
 }
 <div class="switcher">
-  <select aria-label="Knihovna" (change)="select($event)" [disabled]="sharing.busy()">
-    <option value="" [selected]="!activeId()">Místní knihovna</option>
+  <select [attr.aria-label]="t('library')" (change)="select($event)" [disabled]="sharing.busy()">
+    <option value="" [selected]="!activeId()">{{ t('localLibrary') }}</option>
     @for (lib of sharing.libraries(); track lib.id) {
     <option [value]="lib.id" [selected]="lib.id === activeId()">{{ lib.name }}</option>
     } @if (auth.user()) {
-    <option [value]="NEW_LIBRARY">Nová sdílená knihovna…</option>
+    <option [value]="NEW_LIBRARY">{{ t('newSharedLibrary') }}</option>
     }
   </select>
   @if (library.session()) {
-  <button type="button" (click)="sharing.sharingOpen.set(true)">Sdílení</button>
+  <button type="button" (click)="sharing.sharingOpen.set(true)">{{ t('sharing') }}</button>
   }
 </div>
 @if (!auth.user()) {
-<p class="muted">
-  Sdílení písní s ostatními vyžaduje přihlášení. Místní knihovna funguje i bez něj.
-</p>
+<p class="muted">{{ t('sharingNeedsSignIn') }}</p>
 } @else if (library.session()) {
 <p class="sync" role="status">{{ syncLabel() }}</p>
 @if (library.session()?.error(); as message) {
 <p class="error" role="alert">{{ message }}</p>
 } @for (draft of library.session()?.recovered() ?? []; track draft.songId) {
 <p class="muted">
-  Nalezena neuložená verze písně „{{ draft.title }}“.
-  <button type="button" (click)="library.session()?.openRecovered(draft.songId)">Řešit</button>
+  {{ t('recoveredDraft', {title: draft.title}) }}
+  <button type="button" (click)="library.session()?.openRecovered(draft.songId)">{{ t('resolve') }}</button>
 </p>
 } } @if (sharing.error(); as message) {
 <p class="error" role="alert">{{ message }}</p>

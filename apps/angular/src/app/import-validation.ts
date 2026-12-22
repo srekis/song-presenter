@@ -1,5 +1,7 @@
 import {parseSpt} from '@song-presenter/core';
-import {DefaultTitle} from './song-utils';
+import type {MessageKey} from './i18n/cs';
+import {t} from './i18n/i18n';
+import {defaultTitle} from './song-utils';
 
 /** Same limits as the shared-library write rules (see shared/write-plans.ts). */
 export const MaxImportSource = 100_000;
@@ -54,23 +56,26 @@ export interface RawFile {
     readError?: string;
 }
 
-const Text = {
-    unreadable: 'Soubor se nepodařilo přečíst',
-    unsupported: 'Nepodporováno',
-    empty: 'Prázdný soubor',
-    tooLong: `Píseň je delší než ${MaxImportSource} znaků`,
-    titleTooLong: `Název je delší než ${MaxImportTitle} znaků`,
-    badEncoding: 'Neplatné kódování znaků',
-    noLyrics: 'Žádný text písně',
-    recoded: 'Kódování převedeno z Windows-1250',
-    controlChars: 'Odstraněny řídicí znaky',
-    noChords: 'Bez akordů',
-    noTitle: 'Název z názvu souboru',
-    noise: 'Možná kopie nebo šablona',
-    exists: 'Píseň se stejným názvem už existuje',
-    exactDuplicate: 'Přesný duplikát',
-    sameTitle: 'Stejný název, jiný obsah',
+/** Message of each issue, translated when the issue is created. */
+const Text: Record<IssueCode, MessageKey> = {
+    unreadable: 'issueUnreadable',
+    unsupported: 'issueUnsupported',
+    empty: 'issueEmpty',
+    'too-long': 'issueTooLong',
+    'title-too-long': 'issueTitleTooLong',
+    'bad-encoding': 'issueBadEncoding',
+    'no-lyrics': 'issueNoLyrics',
+    recoded: 'issueRecoded',
+    'control-chars': 'issueControlChars',
+    'no-chords': 'issueNoChords',
+    'no-title': 'issueNoTitle',
+    'noise-name': 'issueNoise',
+    exists: 'issueExists',
+    'exact-duplicate': 'issueExactDuplicate',
+    'same-title': 'issueSameTitle',
 };
+
+const issueText = (code: IssueCode, params?: Record<string, string | number>): string => t(Text[code], params);
 
 const NoiseName = /conflicted copy|template|^copy \(/i;
 const ConflictSuffix = /\s*\([^()]*conflicted copy[^()]*\)\s*$/i;
@@ -191,57 +196,63 @@ function fail(id: number, file: RawFile, code: IssueCode, text: string): ImportI
 /** Validates one file on its own (duplicates are handled by `markDuplicates`). */
 export function analyzeFile(id: number, file: RawFile): ImportItem {
     if (!isSupportedFileName(file.fileName)) {
-        return fail(id, file, 'unsupported', Text.unsupported);
+        return fail(id, file, 'unsupported', issueText('unsupported'));
     }
     if (file.readError !== undefined || !file.bytes) {
-        return fail(id, file, 'unreadable', file.readError || Text.unreadable);
+        return fail(id, file, 'unreadable', file.readError || issueText('unreadable'));
     }
 
     const issues: Array<ImportIssue> = [];
     const decoded = decodeBytes(file.bytes);
     if (decoded.failed) {
-        return fail(id, file, 'bad-encoding', Text.badEncoding);
+        return fail(id, file, 'bad-encoding', issueText('bad-encoding'));
     }
     if (decoded.recoded) {
-        issues.push(issue('recoded', 'warning', Text.recoded));
+        issues.push(issue('recoded', 'warning', issueText('recoded')));
     }
 
     const {source: normalised, removedControls} = normalizeSource(decoded.text);
     if (removedControls > 0) {
-        issues.push(issue('control-chars', 'warning', `${Text.controlChars} (${removedControls})`));
+        issues.push(issue('control-chars', 'warning', issueText('control-chars', {n: removedControls})));
     }
-    const fallback = fallbackTitleOf(file.fileName) || DefaultTitle;
+    const fallback = fallbackTitleOf(file.fileName) || defaultTitle();
     const base = (code: IssueCode, text: string): ImportItem =>
         finish({id, fileName: file.fileName, title: fallback, source: '', issues: [...issues, issue(code, 'error', text)]});
 
     if (normalised.trim() === '') {
-        return base('empty', Text.empty);
+        return base('empty', issueText('empty'));
     }
 
     const hasTitle = parseSpt(normalised).title.trim() !== '';
     const source = hasTitle ? normalised : `{title: ${fallback.replace(/[\r\n]+/g, ' ')}}\n${normalised}`;
     if (source.length > MaxImportSource) {
-        return base('too-long', Text.tooLong);
+        return base('too-long', issueText('too-long', {max: MaxImportSource}));
     }
 
     const song = parseSpt(source, fallback);
     const title = song.title.trim() || fallback;
     if (title.length > MaxImportTitle) {
-        return base('title-too-long', Text.titleTooLong);
+        return base('title-too-long', issueText('title-too-long', {max: MaxImportTitle}));
     }
 
     const lyrics = song.lines.flatMap((l) => (l.kind === 'lyrics' ? [l] : []));
     if (!lyrics.some((l) => l.segments.some((s) => s.text.trim() !== ''))) {
-        return finish({id, fileName: file.fileName, title, source: '', issues: [...issues, issue('no-lyrics', 'error', Text.noLyrics)]});
+        return finish({
+            id,
+            fileName: file.fileName,
+            title,
+            source: '',
+            issues: [...issues, issue('no-lyrics', 'error', issueText('no-lyrics'))],
+        });
     }
     if (!lyrics.some((l) => l.segments.some((s) => s.chord !== undefined))) {
-        issues.push(issue('no-chords', 'warning', Text.noChords));
+        issues.push(issue('no-chords', 'warning', issueText('no-chords')));
     }
     if (!hasTitle) {
-        issues.push(issue('no-title', 'warning', Text.noTitle));
+        issues.push(issue('no-title', 'warning', issueText('no-title')));
     }
     if (NoiseName.test(file.fileName)) {
-        issues.push(issue('noise-name', 'warning', Text.noise));
+        issues.push(issue('noise-name', 'warning', issueText('noise-name')));
     }
 
     return finish({id, fileName: file.fileName, title, source, issues, subtitle: song.subtitle?.trim() || undefined});
@@ -258,14 +269,14 @@ export function markDuplicates(items: Array<ImportItem>, existingTitles: Iterabl
         const key = titleKey(item.title);
         const extra: Array<ImportIssue> = [];
         if (existing.has(key)) {
-            extra.push(issue('exists', 'warning', Text.exists));
+            extra.push(issue('exists', 'warning', issueText('exists')));
         }
         const sources = seen.get(key);
         if (sources) {
             extra.push(
                 sources.has(item.source)
-                    ? issue('exact-duplicate', 'warning', Text.exactDuplicate)
-                    : issue('same-title', 'warning', Text.sameTitle),
+                    ? issue('exact-duplicate', 'warning', issueText('exact-duplicate'))
+                    : issue('same-title', 'warning', issueText('same-title')),
             );
             sources.add(item.source);
         } else {

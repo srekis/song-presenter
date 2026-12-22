@@ -2,15 +2,15 @@
   <app-library-bar />
   <input
     type="search"
-    placeholder="Hledat v názvech i textech písní…"
-    aria-label="Hledat píseň"
+    [placeholder]="t('searchPlaceholder')"
+    [attr.aria-label]="t('searchSong')"
     [value]="library.query()"
     (input)="library.query.set($any($event.target).value)"
   />
   <div class="row">
-    <button type="button" class="primary" (click)="newSong.emit()">Nová píseň</button>
+    <button type="button" class="primary" (click)="newSong.emit()">{{ t('newSong') }}</button>
     <label class="button">
-      Import
+      {{ t('import') }}
       <input
         type="file"
         accept=".pro,.spt,.txt,.cho,.chordpro,.lst"
@@ -22,11 +22,11 @@
   </div>
   <div class="row">
     <select
-      aria-label="Playlist"
+      [attr.aria-label]="t('playlist')"
       [value]="library.activePlaylistId() ?? ''"
       (change)="selectPlaylist($event)"
     >
-      <option value="">Všechny písně</option>
+      <option value="">{{ t('allSongs') }}</option>
       @for (playlist of library.playlists(); track playlist.id) {
       <option [value]="playlist.id" [selected]="playlist.id === library.activePlaylistId()">
         {{ playlist.name }}
@@ -36,8 +36,8 @@
     <button
       type="button"
       (click)="creatingPlaylist.set(true)"
-      title="Nový playlist"
-      aria-label="Nový playlist"
+      [title]="t('newPlaylist')"
+      [attr.aria-label]="t('newPlaylist')"
     >
       ＋
     </button>
@@ -45,8 +45,8 @@
     <button
       type="button"
       (click)="renamePlaylist()"
-      title="Přejmenovat playlist"
-      aria-label="Přejmenovat playlist"
+      [title]="t('renamePlaylist')"
+      [attr.aria-label]="t('renamePlaylist')"
     >
       ✎
     </button>
@@ -54,8 +54,8 @@
       type="button"
       class="danger"
       (click)="deletePlaylist()"
-      title="Smazat playlist"
-      aria-label="Smazat playlist"
+      [title]="t('deletePlaylist')"
+      [attr.aria-label]="t('deletePlaylist')"
     >
       🗑
     </button>
@@ -71,23 +71,36 @@
       }
     </button>
     @if (canReorder()) {
-    <button type="button" [disabled]="first" aria-label="Posunout výš" (click)="move(song.id, -1)">
+    <button
+      type="button"
+      [disabled]="first"
+      [attr.aria-label]="t('moveUp')"
+      (click)="move(song.id, -1)"
+    >
       ↑
     </button>
-    <button type="button" [disabled]="last" aria-label="Posunout níž" (click)="move(song.id, 1)">
+    <button
+      type="button"
+      [disabled]="last"
+      [attr.aria-label]="t('moveDown')"
+      (click)="move(song.id, 1)"
+    >
       ↓
     </button>
     }
   </li>
   } @empty {
-  <li class="empty">Žádné písně</li>
+  <li class="empty">{{ t('noSongs') }}</li>
   }
 </ul>
 @if (library.hasHiddenDemos()) {
 <button type="button" class="restore" (click)="library.restoreDemos()">
-  Obnovit ukázkové písně
+  {{ t('restoreDemoSongs') }}
 </button>
 }
+<footer class="language">
+  <app-language-switcher />
+</footer>
 @if (creatingPlaylist()) {
 <app-playlist-dialog (closed)="creatingPlaylist.set(false)" />
 }

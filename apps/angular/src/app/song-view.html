@@ -1,8 +1,8 @@
 <button
   type="button"
   class="tools-toggle"
-  title="Nástroje"
-  aria-label="Nástroje"
+  [title]="t('tools')"
+  [attr.aria-label]="t('tools')"
   [attr.aria-expanded]="toolsOpen()"
   (click)="toolsOpen.set(!toolsOpen())"
 >
@@ -13,45 +13,47 @@
 }
 <header class="toolbar" [class.open]="toolsOpen()">
   <div class="tools">
-    <label class="fit-toggle" title="Přizpůsobit stránce">
+    <!-- biome-ignore lint/a11y/noLabelWithoutControl: the checkbox inside is named by its bound aria-label -->
+    <label class="fit-toggle" [title]="t('fitToPage')">
       <input
         type="checkbox"
-        aria-label="Přizpůsobit stránce"
+        [attr.aria-label]="t('fitToPage')"
         [checked]="fitting()"
         (change)="fitPreference.toggle()"
       />
       <app-icon name="fit" />
     </label>
-    <label class="fit-toggle uppercase-toggle" title="Velká písmena">
+    <!-- biome-ignore lint/a11y/noLabelWithoutControl: the checkbox inside is named by its bound aria-label -->
+    <label class="fit-toggle uppercase-toggle" [title]="t('uppercase')">
       <input
         type="checkbox"
-        aria-label="Velká písmena"
+        [attr.aria-label]="t('uppercase')"
         [checked]="uppercase()"
         (change)="uppercasePreference.toggle()"
       />
       <app-icon name="uppercase" />
     </label>
     <!-- biome-ignore lint/a11y/useSemanticElements: icon button group, not a form fieldset -->
-    <span class="group" role="group" aria-label="Velikost písma">
-      <button type="button" (click)="zoom(-2)" [disabled]="fitting()" aria-label="Zmenšit písmo">
+    <span class="group" role="group" [attr.aria-label]="t('fontSize')">
+      <button type="button" (click)="zoom(-2)" [disabled]="fitting()" [attr.aria-label]="t('smallerFont')">
         A−
       </button>
       @if (fitting()) {
       <output class="fit-size">{{ fit().fontSize }} px</output>
       }
-      <button type="button" (click)="zoom(2)" [disabled]="fitting()" aria-label="Zvětšit písmo">
+      <button type="button" (click)="zoom(2)" [disabled]="fitting()" [attr.aria-label]="t('largerFont')">
         A+
       </button>
     </span>
     <!-- biome-ignore lint/a11y/useSemanticElements: icon button group, not a form fieldset -->
-    <span class="group" role="group" aria-label="Transpozice">
-      <button type="button" (click)="transpose(-1)" aria-label="Transponovat dolů">♭</button>
+    <span class="group" role="group" [attr.aria-label]="t('transpose')">
+      <button type="button" (click)="transpose(-1)" [attr.aria-label]="t('transposeDown')">♭</button>
       <output class="semitones">{{ transposeLabel() }}</output>
-      <button type="button" (click)="transpose(1)" aria-label="Transponovat nahoru">♯</button>
+      <button type="button" (click)="transpose(1)" [attr.aria-label]="t('transposeUp')">♯</button>
       <button
         type="button"
-        title="Reset transpozice"
-        aria-label="Reset transpozice"
+        [title]="t('resetTranspose')"
+        [attr.aria-label]="t('resetTranspose')"
         (click)="semitones.set(0)"
         [disabled]="semitones() === 0"
       >
@@ -61,8 +63,8 @@
     @if (screen.fullscreenSupported) {
 <button
       type="button"
-      title="Celá obrazovka"
-      aria-label="Celá obrazovka"
+      [title]="t('fullscreen')"
+      [attr.aria-label]="t('fullscreen')"
       (click)="screen.toggleFullscreen()"
       [attr.aria-pressed]="screen.fullscreen()"
     >
@@ -72,8 +74,8 @@
     @if (screen.wakeLockSupported) {
     <button
       type="button"
-      title="Nezhasínat"
-      aria-label="Nezhasínat"
+      [title]="t('keepAwake')"
+      [attr.aria-label]="t('keepAwake')"
       (click)="screen.toggleKeepAwake()"
       [attr.aria-pressed]="screen.keepAwake()"
     >
@@ -81,50 +83,60 @@
     </button>
     } @if (library.session(); as session) {
     <span class="sync" role="status">{{ syncLabel() }}</span>
-    <button type="button" title="Historie" aria-label="Historie" (click)="historyOpen.set(true)">
+    <button
+      type="button"
+      [title]="t('history')"
+      [attr.aria-label]="t('history')"
+      (click)="historyOpen.set(true)"
+    >
       <app-icon name="history" />
     </button>
     @if (session.activeLeader(); as live) { @if (session.isLeader()) {
-    <button type="button" class="live-stop" (click)="session.stopLeading()" title="Ukončit sdílení">
-      Sdílím
+    <button type="button" class="live-stop" (click)="session.stopLeading()" [title]="t('stopLeading')">
+      {{ t('leadingLabel') }}
     </button>
     } @else {
     <button
       type="button"
       [class.following]="session.following()"
       (click)="session.setFollowing(!session.following())"
-      [title]="session.following() ? 'Sledujete ' + live.leaderName + ' – kliknutím odpojit' : 'Připojit ke sdílení (' + live.leaderName + ')'"
+      [title]="t(session.following() ? 'followingTitle' : 'followTitle', {name: live.leaderName})"
     >
-      {{ session.following() ? 'Sleduji: ' + live.leaderName : 'Sledovat: ' + live.leaderName }}
+      {{ t(session.following() ? 'followingLabel' : 'followLabel', {name: live.leaderName}) }}
     </button>
     } } @else {
     <button
       type="button"
       (click)="session.beginLeading(song().id, library.activePlaylistId(), semitones())"
-      title="Ostatní uvidí, co zobrazuji"
+      [title]="t('leadTitle')"
     >
-      Sdílet
+      {{ t('lead') }}
     </button>
     } }
-    <button type="button" title="Upravit" aria-label="Upravit" (click)="edit.emit()">
+    <button type="button" [title]="t('edit')" [attr.aria-label]="t('edit')" (click)="edit.emit()">
       <app-icon name="edit" />
     </button>
     <button
       type="button"
-      title="Exportovat .spt"
-      aria-label="Exportovat .spt"
+      [title]="t('exportSpt')"
+      [attr.aria-label]="t('exportSpt')"
       (click)="exportSong.emit()"
     >
       <app-icon name="export" />
     </button>
-    <button type="button" title="Exportovat PDF" aria-label="Exportovat PDF" (click)="exportPdf()">
+    <button
+      type="button"
+      [title]="t('exportPdf')"
+      [attr.aria-label]="t('exportPdf')"
+      (click)="exportPdf()"
+    >
       <app-icon name="pdf" />
     </button>
     <button
       type="button"
       class="danger"
-      [title]="song().demo ? 'Skrýt' : 'Smazat'"
-      [attr.aria-label]="song().demo ? 'Skrýt' : 'Smazat'"
+      [title]="song().demo ? t('hide') : t('delete')"
+      [attr.aria-label]="song().demo ? t('hide') : t('delete')"
       (click)="remove()"
     >
       <app-icon [name]="song().demo ? 'hide' : 'trash'" />
@@ -132,15 +144,15 @@
     @if (library.activePlaylist(); as playlist) {
     <button
       type="button"
-      title="Odebrat z playlistu"
-      aria-label="Odebrat z playlistu"
+      [title]="t('removeFromPlaylist')"
+      [attr.aria-label]="t('removeFromPlaylist')"
       (click)="library.removeFromPlaylist(playlist.id, song().id)"
     >
       <app-icon name="remove" />
     </button>
     } @if (otherPlaylists().length) {
-    <select aria-label="Přidat do playlistu" (change)="addToPlaylist($event)">
-      <option value="">Přidat do playlistu…</option>
+    <select [attr.aria-label]="t('addToPlaylist')" (change)="addToPlaylist($event)">
+      <option value="">{{ t('addToPlaylist') }}</option>
       @for (playlist of otherPlaylists(); track playlist.id) {
       <option [value]="playlist.id">{{ playlist.name }}</option>
       }

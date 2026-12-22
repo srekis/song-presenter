@@ -1,4 +1,5 @@
 import {computed, Injectable, inject, signal} from '@angular/core';
+import {t} from './i18n/i18n';
 import {type AuthBackend, AuthBackendFactory, type AuthUser} from './shared/auth-backend';
 
 const SignedInKey = 'sp.signedIn';
@@ -10,12 +11,12 @@ function authErrorMessage(e: unknown): string {
         return '';
     }
     if (code === 'auth/network-request-failed') {
-        return 'Přihlášení selhalo: není připojení k internetu.';
+        return t('authOffline');
     }
     if (code === 'auth/unauthorized-domain') {
-        return 'Přihlášení selhalo: tato doména není povolená ve Firebase.';
+        return t('authDomain');
     }
-    return 'Přihlášení se nezdařilo.';
+    return t('authFailed');
 }
 
 /**
@@ -88,7 +89,7 @@ export class AuthService {
             })
             .catch((e: unknown) => {
                 this.resolved.set(true);
-                this.error.set('Nepodařilo se načíst přihlášení (jste offline?).');
+                this.error.set(t('authRestoreFailed'));
                 this.backend = undefined;
                 throw e;
             });

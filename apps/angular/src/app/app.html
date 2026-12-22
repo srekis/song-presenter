@@ -2,7 +2,7 @@
   <button
     type="button"
     class="menu"
-    aria-label="Seznam písní"
+    [attr.aria-label]="t('appSongList')"
     [attr.aria-expanded]="drawerOpen()"
     (click)="drawerOpen.set(!drawerOpen())"
   >
@@ -27,8 +27,8 @@
   <app-song-view [song]="song" (edit)="editing.set(true)" (exportSong)="exportSong(song)" />
   } } @else {
   <p class="placeholder">
-    @if (library.loaded()) { Vyberte píseň ze seznamu nebo sem přetáhněte soubory s písněmi. } @else {
-    <span class="spinner" aria-hidden="true"></span>Načítám písně… }
+    @if (library.loaded()) { {{ t('appChooseSong') }} } @else {
+    <span class="spinner" aria-hidden="true"></span>{{ t('appLoadingSongs') }} }
   </p>
   }
 </main>
@@ -41,5 +41,5 @@
 @if (importing(); as files) {
 <app-import-dialog [files]="files" (closed)="importDone()" />
 } @if (dragging()) {
-<div class="drop">Pusťte soubory pro import písní</div>
+<div class="drop">{{ t('appDropFiles') }}</div>
 }

@@ -1,4 +1,5 @@
 /** Optimistic-concurrency helpers for shared songs. */
+import {t} from '../i18n/i18n';
 
 /** The remote version moved past the one the edit started from. */
 export function isConflict(baseVersion: number, remoteVersion: number): boolean {
@@ -23,8 +24,14 @@ export function syncState(meta: {pending: boolean; fromCache: boolean}): SyncSta
     return meta.fromCache ? 'offline' : 'saving';
 }
 
-export const SyncLabels: Record<SyncState, string> = {
-    saved: 'Uloženo',
-    saving: 'Ukládá se…',
-    offline: 'Čeká na připojení',
-};
+/** Text of the indicator in the active language. */
+export function syncLabelOf(state: SyncState): string {
+    switch (state) {
+        case 'saved':
+            return t('syncSaved');
+        case 'saving':
+            return t('syncSaving');
+        case 'offline':
+            return t('syncOffline');
+    }
+}

@@ -9,6 +9,7 @@ import {
     signOut,
     type User,
 } from 'firebase/auth';
+import {t} from '../i18n/i18n';
 import {AuthBackend, type AuthUser} from './auth-backend';
 import {firebaseApp} from './firebase-app';
 
@@ -21,7 +22,7 @@ const RedirectFallbackCodes = new Set([
 function toUser(user: User): AuthUser {
     return {
         uid: user.uid,
-        displayName: user.displayName || user.email || 'Uživatel',
+        displayName: user.displayName || user.email || t('userFallback'),
         photoURL: user.photoURL,
     };
 }

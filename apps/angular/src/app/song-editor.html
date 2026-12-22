@@ -1,18 +1,18 @@
 <header class="toolbar">
-  <button type="button" class="primary" (click)="save.emit(source())">Uložit</button>
-  <button type="button" (click)="discard.emit()">Zrušit</button>
+  <button type="button" class="primary" (click)="save.emit(source())">{{ t('save') }}</button>
+  <button type="button" (click)="discard.emit()">{{ t('cancel') }}</button>
   @if (remoteAhead()) {
-  <span class="hint" role="alert">Někdo píseň mezitím změnil – při uložení vyřešíte konflikt.</span>
+  <span class="hint" role="alert">{{ t('remoteChanged') }}</span>
   } @if (dirty()) {
-  <span class="hint">Neuložené změny</span>
+  <span class="hint">{{ t('unsavedChanges') }}</span>
   }
 </header>
 <div class="panes">
   <textarea
-    aria-label="Zdroj písně (.spt)"
+    [attr.aria-label]="t('sourceLabel')"
     spellcheck="false"
     [value]="source()"
     (input)="source.set(value($event))"
   ></textarea>
-  <app-song-lines class="preview" aria-label="Náhled" [song]="preview()" />
+  <app-song-lines class="preview" [attr.aria-label]="t('preview')" [song]="preview()" />
 </div>

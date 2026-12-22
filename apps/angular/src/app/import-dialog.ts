@@ -11,6 +11,8 @@ import {
     signal,
     untracked,
 } from '@angular/core';
+import type {MessageKey} from './i18n/cs';
+import {t} from './i18n/i18n';
 import {readFiles} from './import-reader';
 import {countByStatus, extensionOf, type ImportItem, type ImportStatus, isPlaylistFileName, validateImport} from './import-validation';
 import {type ImportResult, Library} from './library';
@@ -29,15 +31,18 @@ import {
 export type ImportFilter = 'all' | ImportStatus;
 type Phase = 'reading' | 'review' | 'saving' | 'done';
 
-export const StatusLabels: Record<ResolvedStatus, string> = {
-    exact: 'přesná shoda',
-    approx: 'přibližná shoda',
-    suggested: 'návrh',
-    ambiguous: 'nejednoznačné',
-    missing: 'nenalezeno',
-    manual: 'ručně',
-    skipped: 'přeskočeno',
+/** Message of each match status (translated when shown). */
+export const StatusKeys: Record<ResolvedStatus, MessageKey> = {
+    exact: 'matchExact',
+    approx: 'matchApprox',
+    suggested: 'matchSuggested',
+    ambiguous: 'matchAmbiguous',
+    missing: 'matchMissing',
+    manual: 'matchManual',
+    skipped: 'matchSkipped',
 };
+
+const ItemKeys: Record<ImportStatus, MessageKey> = {ok: 'ok', warning: 'warning', error: 'error'};
 
 export interface PlaylistRow {
     playlist: ParsedPlaylist;
@@ -74,6 +79,7 @@ const nameKey = (name: string) => name.trim().replace(/\s+/g, ' ').toLowerCase()
     host: {'(keydown.escape)': 'close()'},
 })
 export class ImportDialog {
+    protected readonly t = t;
     private readonly library = inject(Library);
     private readonly pending = inject(PendingTasks);
     private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -92,8 +98,10 @@ export class ImportDialog {
     protected readonly selectedPlaylists = signal<ReadonlySet<number>>(new Set());
     protected readonly expanded = signal<ReadonlySet<number>>(new Set());
     protected readonly playlistsResult = signal<PlaylistsResult | null>(null);
-    protected readonly stage = signal('Ukládám');
-    protected readonly statusLabels = StatusLabels;
+    /** Message key of what is being saved right now. */
+    protected readonly stage = signal<MessageKey>('stageSaving');
+    protected readonly statusKeys = StatusKeys;
+    protected readonly itemKeys = ItemKeys;
     private readonly names = signal<ReadonlyMap<number, string>>(new Map());
     /** Entry choices keyed `playlistId:entryIndex`: a song key, or null for "skip". */
     private readonly choices = signal<ReadonlyMap<string, string | null>>(new Map());
@@ -164,10 +172,10 @@ export class ImportDialog {
     protected readonly filters = computed(() => {
         const c = this.counts();
         return [
-            {id: 'all' as const, label: 'Vše', count: c.total},
-            {id: 'ok' as const, label: 'V pořádku', count: c.ok},
-            {id: 'warning' as const, label: 'Varování', count: c.warning},
-            {id: 'error' as const, label: 'Chyby', count: c.error},
+            {id: 'all' as const, label: t('all'), count: c.total},
+            {id: 'ok' as const, label: t('ok'), count: c.ok},
+            {id: 'warning' as const, label: t('warning'), count: c.warning},
+            {id: 'error' as const, label: t('errors'), count: c.error},
         ];
     });
     protected readonly selectedCount = computed(() => this.selected().size);
@@ -302,7 +310,7 @@ export class ImportDialog {
             await this.saveSelected();
         } catch (error) {
             // Never leave the dialog without an outcome.
-            const message = error instanceof Error && error.message ? error.message : 'Uložení se nezdařilo';
+            const message = error instanceof Error && error.message ? error.message : t('saveFailed');
             this.result.update((r) => r ?? {imported: 0, skipped: 0, queued: 0, failures: [], lastId: undefined, ids: []});
             this.result.update((r) => r && {...r, failures: [...r.failures, {fileName: '', message}]});
         }
@@ -319,7 +327,7 @@ export class ImportDialog {
         this.phase.set('saving');
         const importedIds = new Map<number, string>();
         if (chosen.length) {
-            this.stage.set('Ukládám písně');
+            this.stage.set('stageSavingSongs');
             this.progress.set({done: 0, total: chosen.length});
             const result = await this.library.importSongs(
                 chosen.map((i) => ({fileName: i.fileName, title: i.title, source: i.source})),
@@ -340,7 +348,7 @@ export class ImportDialog {
             }
         }
         if (rows.length) {
-            this.stage.set('Vytvářím playlisty');
+            this.stage.set('stageCreatingPlaylists');
             this.progress.set({done: 0, total: rows.length});
             this.playlistsResult.set(await this.createPlaylists(rows, importedIds));
         }
@@ -362,17 +370,17 @@ export class ImportDialog {
             const name = row.name.trim().slice(0, MaxPlaylistName);
             const outcome: PlaylistOutcome = {name: name || row.playlist.fileName, unmatched};
             if (!name) {
-                outcome.problem = 'Prázdný název';
+                outcome.problem = t('playlistNameEmpty');
             } else if (!songIds.length) {
-                outcome.problem = 'Žádná píseň k přidání';
+                outcome.problem = t('playlistNoSongs');
             } else {
                 try {
                     const id = await this.library.createPlaylistWithSongs(name, songIds);
                     if (!id) {
-                        outcome.problem = 'Playlist se nepodařilo uložit';
+                        outcome.problem = t('playlistSaveFailed');
                     }
                 } catch (error) {
-                    outcome.problem = error instanceof Error && error.message ? error.message : 'Uložení se nezdařilo';
+                    outcome.problem = error instanceof Error && error.message ? error.message : t('saveFailed');
                 }
             }
             if (outcome.problem) {

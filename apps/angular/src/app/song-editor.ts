@@ -12,6 +12,7 @@ import {
     untracked,
 } from '@angular/core';
 import {parseSpt} from '@song-presenter/core';
+import {t} from './i18n/i18n';
 import {Library} from './library';
 import type {SongEntry} from './models';
 import {SongLines} from './song-lines';
@@ -25,6 +26,7 @@ import {SongLines} from './song-lines';
     styleUrl: './song-editor.css',
 })
 export class SongEditor implements OnInit, OnDestroy {
+    protected readonly t = t;
     private readonly library = inject(Library);
     public readonly song = input.required<SongEntry>();
     /** Emits the edited source. */
