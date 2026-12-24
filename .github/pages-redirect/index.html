@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <title>Song Presenter</title>
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta http-equiv="refresh" content="3; url=https://song-presenter.web.app/" />
+        <script>
+            // Legacy origin: drop the old service worker and caches, then move to the new origin keeping the
+            // hash (invite links look like #/join/CODE).
+            const target = `https://song-presenter.web.app/${location.hash}`;
+            const cleanup = async () => {
+                try {
+                    for (const registration of await navigator.serviceWorker.getRegistrations()) {
+                        await registration.unregister();
+                    }
+                    for (const key of await caches.keys()) {
+                        await caches.delete(key);
+                    }
+                } catch {
+                    // Best effort only.
+                }
+            };
+            cleanup().finally(() => location.replace(target));
+        </script>
+    </head>
+    <body>
+        <p>Song Presenter has moved to <a href="https://song-presenter.web.app/">song-presenter.web.app</a>.</p>
+    </body>
+</html>

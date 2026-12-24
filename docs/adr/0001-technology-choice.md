@@ -34,7 +34,7 @@ UI framework: see [ADR 0003](0003-ui-framework.md).
 ## Hosting
 **GitHub Pages** (free for public repositories, HTTPS included). Deployed by a GitHub Actions workflow (`.github/workflows/deploy.yml`) as static files under `https://srekis.github.io/song-presenter/`; one-time manual step: repository Settings → Pages → Source = GitHub Actions. The repository must be public for Pages on the free plan. A custom domain is optional.
 
-**Update:** the app is additionally (and primarily) served from **Firebase Hosting** (`https://song-presenter.web.app/`, free Spark plan, manual `pnpm deploy:hosting`) so that the Firebase Auth `authDomain` is the same origin as the app, see [ADR 0004](0004-shared-library-firestore.md). The GitHub Pages deployment stays as the legacy origin.
+**Update:** the app is additionally (and primarily) served from **Firebase Hosting** (`https://song-presenter.web.app/`, free Spark plan, deployed by `.github/workflows/deploy.yml` with a service-account secret; manual `pnpm deploy:hosting` also works) so that the Firebase Auth `authDomain` is the same origin as the app, see [ADR 0004](0004-shared-library-firestore.md). GitHub Pages is kept only as a redirect page to the new origin (so old links, invites and installed PWAs still lead somewhere).
 
 ## Related
 - Data sync between devices: see [ADR 0002](0002-sync-via-cloud-storage.md).

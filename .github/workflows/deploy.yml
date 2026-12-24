@@ -1,4 +1,4 @@
-name: Deploy to GitHub Pages
+name: Deploy
 
 on:
     push:
@@ -11,7 +11,7 @@ permissions:
     id-token: write
 
 concurrency:
-    group: pages
+    group: deploy
     cancel-in-progress: false
 
 jobs:
@@ -37,17 +37,51 @@ jobs:
               run: node apps/angular/scripts/write-build-info.mjs
             - run: pnpm --filter @song-presenter/angular build
               env:
-                  BASE_PATH: /song-presenter/
-            - name: SPA fallback and .nojekyll
-              run: |
-                  cp apps/angular/dist/angular/browser/index.html apps/angular/dist/angular/browser/404.html
-                  touch apps/angular/dist/angular/browser/.nojekyll
-            - uses: actions/upload-pages-artifact@v3
+                  BASE_PATH: /
+            - uses: actions/upload-artifact@v4
               with:
+                  name: hosting
                   path: apps/angular/dist/angular/browser
 
+    hosting:
+        needs: build
+        runs-on: ubuntu-latest
+        environment:
+            name: firebase-hosting
+            url: https://song-presenter.web.app/
+        steps:
+            - uses: actions/checkout@v4
+            - uses: actions/download-artifact@v4
+              with:
+                  name: hosting
+                  path: apps/angular/dist/angular/browser
+            - uses: FirebaseExtended/action-hosting-deploy@v0
+              with:
+                  firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+                  projectId: song-presenter
+                  channelId: live
+
+    # Legacy origin: GitHub Pages only redirects to Firebase Hosting.
+    pages:
+        needs: hosting
+        runs-on: ubuntu-latest
+        environment:
+            name: github-pages
+            url: ${{ steps.deployment.outputs.page_url }}
+        steps:
+            - uses: actions/checkout@v4
+            - name: Redirect page for every path
+              run: |
+                  cp .github/pages-redirect/index.html .github/pages-redirect/404.html
+                  touch .github/pages-redirect/.nojekyll
+            - uses: actions/upload-pages-artifact@v3
+              with:
+                  path: .github/pages-redirect
+            - id: deployment
+              uses: actions/deploy-pages@v4
+
     tag:
-        needs: [build, deploy]
+        needs: [build, hosting]
         runs-on: ubuntu-latest
         steps:
             - uses: actions/checkout@v4
@@ -56,13 +90,3 @@ jobs:
                   tag="v${{ needs.build.outputs.version }}"
                   git tag "$tag" "$GITHUB_SHA"
                   git push origin "$tag"
-
-    deploy:
-        needs: build
-        runs-on: ubuntu-latest
-        environment:
-            name: github-pages
-            url: ${{ steps.deployment.outputs.page_url }}
-        steps:
-            - id: deployment
-              uses: actions/deploy-pages@v4
