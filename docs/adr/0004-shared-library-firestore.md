@@ -39,7 +39,7 @@ invites/{code}                              { libraryId, createdBy, expiresAt }
 - `revisions` are create-only (immutable history).
 
 ### Invitations
-The owner creates an invite code/link (`https://srekis.github.io/song-presenter/#/join/CODE`, expiry e.g. 7 days). After Google sign-in the invitee opens the link and becomes an `editor`. The owner can rotate/revoke invites and remove members.
+The owner creates an invite code/link (`https://song-presenter.web.app/#/join/CODE`, expiry e.g. 7 days). After Google sign-in the invitee opens the link and becomes an `editor`. The owner can rotate/revoke invites and remove members.
 
 ### Real-time and offline
 - `onSnapshot` listeners on songs and playlists of the active library; Firestore persistent local cache (IndexedDB, multi-tab) provides offline reading and queued writes.
@@ -56,15 +56,16 @@ Every save creates a revision; the UI offers "history" with restore (a restore i
 - The Firebase web config is not a secret and may be committed; protection is the security rules (optionally Firebase App Check later). Never commit service-account keys.
 - Free Spark plan limits (≈50k reads / 20k writes per day, 1 GiB) are ample for a group of tens of people; the persistent cache keeps reads low. Monitor usage.
 - Data lives at Google (region to be chosen once, e.g. `eur3`).
-- Google sign-in inside an installed iOS PWA is blocked by Apple/Google (home-screen WKWebView cannot host OAuth popups or return redirect results). Installed apps therefore use `signInWithRedirect` directly and show guidance to open the app in Safari on iPhone; the local library works offline in the installed PWA. Email-link sign-in remains a possible future fallback, but on iOS it also opens in Safari.
+- Google sign-in inside an installed iOS PWA is blocked by Apple/Google (home-screen WKWebView cannot host OAuth popups or return redirect results). Installed apps therefore use `signInWithRedirect` directly; the local library works offline in the installed PWA. Observed on a device: with the app on `srekis.github.io` and `authDomain` `song-presenter.firebaseapp.com`, the redirect returns without a result (`getRedirectResult` is empty; the popup path in a Safari tab works). **Update:** the app is therefore also served from Firebase Hosting (`https://song-presenter.web.app/`, `hosting` in `firebase.json`, deployed with `pnpm deploy:hosting`) and `authDomain` is that same domain, so the redirect stays same-origin (Firebase's recommended setup for `signInWithRedirect` on browsers that block third-party storage). Whether this fixes the installed iOS PWA is to be verified on a device; fallback is email/password sign-in. A new origin has its own local storage: the local library of the old PWA is not carried over (export `.spt` first) and old invite links stay on the old origin. Email-link sign-in remains a possible future fallback, but on iOS it also opens in Safari.
 - Rules need tests (Firebase emulator + `@firebase/rules-unit-testing`) so access can't silently regress; the emulator needs Java.
 - Members can edit or delete any song; protection is history and soft delete, not permissions. Per-song locking is not planned.
 
 ## Manual steps for the owner (cannot be automated here)
 1. Create a Firebase project in the console; enable Firestore (choose region) and Authentication → Google.
-2. Add `srekis.github.io` to Authentication → Settings → Authorized domains.
+2. Authorized domains: `song-presenter.web.app` (default, added automatically) and `srekis.github.io` (legacy).
 3. Register a Web app and give the web config (apiKey, projectId, ...) to the app via a committed `environment` file.
 4. Deploy `firestore.rules` (`firebase deploy --only firestore:rules`) or paste into the console.
+5. Enable Hosting (Firebase console → Hosting → Get started) and deploy with `pnpm deploy:hosting`.
 
 ## Open points
 - Library creation UX: one default library per owner vs. several (data model supports several).

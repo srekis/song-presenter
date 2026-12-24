@@ -2,7 +2,7 @@
 
 A web app (installable PWA) for viewing, presenting and editing songs with chords. Songs are stored in a simple text format (`.spt`); the app can transpose chords, fit a song onto one screen and navigate between songs with arrow keys or swipes.
 
-Live: https://srekis.github.io/song-presenter/
+Live: https://song-presenter.web.app/ (Firebase Hosting; the GitHub Pages build at https://srekis.github.io/song-presenter/ is the legacy deployment)
 
 ## Song format (`.spt`)
 
@@ -37,6 +37,8 @@ pnpm build
 
 Every push to `main` runs `.github/workflows/deploy.yml`: lint, test, build with `BASE_PATH=/song-presenter/` and publish to GitHub Pages. Pull requests run `ci.yml` (no deploy).
 
+Firebase Hosting (the primary origin, needed so the Google sign-in redirect works in the installed iOS PWA, see ADR 0004) is deployed manually after `firebase login`: `pnpm deploy:hosting` (builds with `BASE_PATH=/` and runs `firebase deploy --only hosting`).
+
 Each deploy is versioned `YYYY.MM.DD.<run number>`: `apps/angular/scripts/write-build-info.mjs` writes it (with the short commit) into `src/app/build-info.ts` before the build, the app shows it in the sidebar footer, and the `tag` job pushes the git tag `v<version>` on the deployed commit. The committed `build-info.ts` holds the `dev` placeholder.
 
 One-time setup: repository Settings -> Pages -> Source = **GitHub Actions**.
@@ -57,4 +59,4 @@ Songs can be shared with a closed group through a shared library on Firebase (Fi
 - **Upload local songs**: "Sdílení" -> "Nahrát místní písně do sdílené knihovny" (exact duplicates are skipped).
 - **History and trash**: every save is a revision ("Historie" in the song view, "Obnovit" saves it as a new version). "Smazat" moves a song to the trash ("Sdílení" -> "Koš"). Concurrent edits are detected; a dialog offers keep mine / take theirs / compare.
 
-Owner setup in Firebase (already done for project `song-presenter`): Google sign-in enabled, authorized domain `srekis.github.io`, Firestore created. Deploy the security rules after `firebase login` with `firebase deploy --only firestore:rules`. The web config in `apps/angular/src/environments/firebase.ts` is public by design; access is protected by the rules.
+Owner setup in Firebase (already done for project `song-presenter`): Google sign-in enabled, authorized domains `song-presenter.web.app` (default) and `srekis.github.io`, Firestore created. Deploy the security rules after `firebase login` with `firebase deploy --only firestore:rules`. The web config in `apps/angular/src/environments/firebase.ts` is public by design; access is protected by the rules.
