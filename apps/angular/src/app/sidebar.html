@@ -74,50 +74,48 @@
       </option>
       }
     </select>
-    <button
-      type="button"
-      (click)="creatingPlaylist.set(true)"
-      [title]="t('newPlaylist')"
-      [attr.aria-label]="t('newPlaylist')"
-    >
-      ＋
-    </button>
-    @if (library.activePlaylist()) {
-    <button
-      type="button"
-      (click)="renamePlaylist()"
-      [title]="t('renamePlaylist')"
-      [attr.aria-label]="t('renamePlaylist')"
-    >
-      ✎
-    </button>
-    <button
-      type="button"
-      (click)="editingPlaylist.set(true)"
-      [title]="t('editPlaylist')"
-      [attr.aria-label]="t('editPlaylist')"
-    >
-      <app-icon name="playlistEdit" />
-    </button>
-    <button
-      type="button"
-      (click)="sharePlaylist()"
-      [disabled]="!shareLink()"
-      [title]="shareLink() ? t('sharePlaylist') : t('sharePlaylistUnavailable')"
-      [attr.aria-label]="shareLink() ? t('sharePlaylist') : t('sharePlaylistUnavailable')"
-    >
-      <app-icon name="link" />
-    </button>
-    <button
-      type="button"
-      class="danger"
-      (click)="deletePlaylist()"
-      [title]="t('deletePlaylist')"
-      [attr.aria-label]="t('deletePlaylist')"
-    >
-      🗑
-    </button>
-    }
+    <div class="split">
+      <button
+        type="button"
+        (click)="creatingPlaylist.set(true)"
+        [title]="t('newPlaylist')"
+        [attr.aria-label]="t('newPlaylist')"
+      >
+        <app-icon name="plus" />
+      </button>
+      <button
+        type="button"
+        class="caret"
+        (click)="menuOpen.set(!menuOpen())"
+        [title]="t('playlistActions')"
+        [attr.aria-label]="t('playlistActions')"
+        aria-haspopup="menu"
+        [attr.aria-expanded]="menuOpen()"
+      >
+        <app-icon name="chevronDown" />
+      </button>
+      @if (menuOpen()) {
+      <div class="menu" role="menu">
+        <button type="button" role="menuitem" (click)="playlistAction('open')">
+            <app-icon name="openLink" /> {{ t('openPlaylistLink') }}
+          </button>
+        @if (library.activePlaylist()) {
+        <button type="button" role="menuitem" (click)="playlistAction('rename')">
+            <app-icon name="edit" /> {{ t('renamePlaylist') }}
+          </button>
+        <button type="button" role="menuitem" (click)="playlistAction('edit')">
+            <app-icon name="playlistEdit" /> {{ t('editPlaylist') }}
+          </button>
+        <button type="button" role="menuitem" [disabled]="!shareLink()" (click)="playlistAction('share')">
+            <app-icon name="link" /> {{ shareLink() ? t('sharePlaylist') : t('sharePlaylistUnavailable') }}
+          </button>
+        <button type="button" role="menuitem" class="danger" (click)="playlistAction('delete')">
+            <app-icon name="trash" /> {{ t('deletePlaylist') }}
+          </button>
+        }
+      </div>
+      }
+    </div>
   </div>
   @if (shareMessage(); as message) {
   <p class="muted" role="status">{{ message }}</p>
@@ -168,6 +166,9 @@
 <footer class="version" [title]="build.builtAt">{{ t('appVersion') }} {{ build.version }} · {{ build.commit }}</footer>
 @if (creatingPlaylist()) {
 <app-playlist-dialog (closed)="creatingPlaylist.set(false)" />
+}
+@if (openingPlaylistLink()) {
+<app-open-playlist-dialog (closed)="openingPlaylistLink.set(false)" />
 }
 @if (editingPlaylist() && library.activePlaylist(); as playlist) {
 <app-playlist-dialog [playlistId]="playlist.id" (closed)="editingPlaylist.set(false)" />

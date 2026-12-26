@@ -5,6 +5,7 @@ import {Icon} from './icon';
 import {Library} from './library';
 import {LibraryBar} from './library-bar';
 import type {SongEntry} from './models';
+import {OpenPlaylistDialog} from './open-playlist-dialog';
 import {PlaylistDialog} from './playlist-dialog';
 import {Sharing} from './sharing';
 import {exportSongsAsPdf, exportSongsAsSpt, exportSongsAsZip, printSongs} from './song-export';
@@ -14,7 +15,8 @@ import {UppercasePreference} from './uppercase-preference';
 @Component({
     selector: 'app-sidebar',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [LibraryBar, PlaylistDialog, Icon],
+    host: {'(document:click)': 'closeMenuOnOutsideClick($event)', '(keydown.escape)': 'menuOpen.set(false)'},
+    imports: [LibraryBar, PlaylistDialog, OpenPlaylistDialog, Icon],
     templateUrl: './sidebar.html',
     styleUrl: './sidebar.css',
 })
@@ -196,6 +198,37 @@ export class Sidebar {
         const ids = this.selectedSongs().map((s) => s.id);
         if (playlistId && ids.length) {
             await this.library.addSongsToPlaylist(playlistId, ids);
+        }
+    }
+
+    protected readonly openingPlaylistLink = signal(false);
+    protected readonly menuOpen = signal(false);
+
+    /** Runs an entry of the playlist actions menu and closes it. */
+    protected async playlistAction(action: 'open' | 'rename' | 'edit' | 'share' | 'delete'): Promise<void> {
+        this.menuOpen.set(false);
+        switch (action) {
+            case 'open':
+                this.openingPlaylistLink.set(true);
+                break;
+            case 'rename':
+                this.renamePlaylist();
+                break;
+            case 'edit':
+                this.editingPlaylist.set(true);
+                break;
+            case 'share':
+                await this.sharePlaylist();
+                break;
+            case 'delete':
+                this.deletePlaylist();
+                break;
+        }
+    }
+
+    protected closeMenuOnOutsideClick(event: Event): void {
+        if (this.menuOpen() && !(event.target as Element).closest('.split')) {
+            this.menuOpen.set(false);
         }
     }
 

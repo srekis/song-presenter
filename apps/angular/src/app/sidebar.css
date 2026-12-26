@@ -18,6 +18,40 @@
     flex: 1;
     min-width: 0;
 }
+.split {
+    position: relative;
+    display: flex;
+    flex: 0 0 auto;
+}
+.split .caret {
+    padding-inline: 0.3rem;
+}
+.split .menu {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    z-index: 5;
+    min-width: 12rem;
+    margin: 0.25rem 0 0;
+    padding: 0.25rem;
+    list-style: none;
+    background: var(--bg, canvas);
+    border: 1px solid var(--border);
+    border-radius: 0.4rem;
+    box-shadow: 0 4px 14px rgb(0 0 0 / 0.25);
+}
+.split .menu button {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    width: 100%;
+    text-align: left;
+    border: 0;
+    background: transparent;
+}
+.split .menu button:hover:not(:disabled) {
+    background: var(--selected);
+}
 .row .primary {
     flex: 1;
 }
