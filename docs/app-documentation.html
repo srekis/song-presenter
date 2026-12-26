@@ -126,6 +126,12 @@
       border-radius: 0 8px 8px 0;
       margin: 14px 0;
     }
+    figure.shot { margin: 16px 0; }
+    figure.shot img { display: block; max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow); }
+    figure.shot figcaption { font-size: .85rem; color: var(--muted); margin-top: 6px; }
+    .shots { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
+    .shots figure.shot { margin: 8px 0; }
+    .shots figure.shot img { max-width: 260px; }
     .tip { border-color: var(--ok); background: #ecfdf5; }
     .warn { border-color: var(--warn); background: #fffbeb; }
     .note p:last-child, .tip p:last-child, .warn p:last-child { margin-bottom: 0; }
@@ -173,7 +179,7 @@
     <a href="app-documentation.html" aria-current="true" lang="cs">Čeština</a>
     <a href="app-documentation.en.html" lang="en">English</a>
   </span>
-  <a href="https://srekis.github.io/song-presenter/" target="_blank" rel="noopener">Otevřít aplikaci ↗</a>
+  <a href="https://song-presenter.web.app/" target="_blank" rel="noopener">Otevřít aplikaci ↗</a>
 </header>
 
 <div class="layout">
@@ -223,12 +229,20 @@
     <section id="start">
       <h2>2. Rychlý start a instalace</h2>
       <ol class="steps">
-        <li>Otevřete aplikaci na <a href="https://srekis.github.io/song-presenter/" target="_blank" rel="noopener">srekis.github.io/song-presenter</a> v prohlížeči.</li>
+        <li>Otevřete aplikaci na <a href="https://song-presenter.web.app/" target="_blank" rel="noopener">song-presenter.web.app</a> v prohlížeči. (Starý odkaz <code>srekis.github.io/song-presenter</code> už jen přesměruje na novou adresu a zachová část za <code>#</code>, takže staré pozvánky dál fungují.)</li>
         <li>Pracujte hned bez přihlášení – písně se ukládají do místní knihovny v zařízení (<code>IndexedDB</code>).</li>
         <li>Přidejte písně tlačítkem <strong>Import</strong>, přetažením souborů do okna nebo tlačítkem <strong>Nová píseň</strong>.</li>
         <li>Kliknutím na píseň v levém panelu ji zobrazíte; šipkami nebo swipem přecházíte mezi písněmi.</li>
-        <li>Pro instalaci na plochu / domovskou obrazovku použijte volbu prohlížeče „Nainstalovat aplikaci“ (PWA, režim <code>standalone</code> / <code>fullscreen</code>). Nainstalovaná aplikace funguje offline a na iPhonu skrývá lišty prohlížeče.</li>
+        <li>Pro instalaci na plochu / domovskou obrazovku postupujte podle návodu níže (PWA, režim <code>standalone</code> / <code>fullscreen</code>). Nainstalovaná aplikace funguje offline a na iPhonu skrývá lišty prohlížeče.</li>
       </ol>
+      <figure class="shot"><img src="images/main-view.png" alt="Hlavní obrazovka aplikace: vlevo seznam písní a playlist, vpravo píseň s akordy nad textem" loading="lazy" onerror="this.closest('figure').hidden=true"><figcaption>Hlavní obrazovka: vlevo panel se seznamem písní a vybraným playlistem, vpravo píseň s akordy nad textem.</figcaption></figure>
+      <h3>Instalace jako aplikace</h3>
+      <ul>
+        <li><strong>iPhone / iPad (Safari)</strong>: otevřete <code>song-presenter.web.app</code> v Safari, klepněte na <strong>Sdílet</strong> a zvolte <strong>Přidat na plochu</strong>.</li>
+        <li><strong>Android (Chrome)</strong>: v nabídce prohlížeče zvolte <strong>Nainstalovat aplikaci</strong> (nebo <strong>Přidat na plochu</strong>).</li>
+        <li><strong>Windows / Linux (Chrome, Edge)</strong>: klikněte na ikonu <strong>Instalovat</strong> v adresním řádku, případně v nabídce zvolte <strong>Nainstalovat Song Presenter</strong>.</li>
+      </ul>
+      <div class="warn"><p><strong>Přechod ze staré adresy:</strong> aplikace se přestěhovala z <code>srekis.github.io/song-presenter</code> na <code>song-presenter.web.app</code>. Pokud máte nainstalovanou starou verzi, odinstalujte ji a nainstalujte aplikaci znovu z nové adresy. Každá adresa má vlastní místní úložiště, takže <strong>místní knihovna ze staré adresy se nepřenáší</strong> – nejdřív si písně exportujte do <code>.spt</code> (výběr písní → <strong>Exportovat .spt</strong> / <strong>ZIP</strong>) a na nové adrese je naimportujte. <strong>Sdílená knihovna</strong> je v cloudu a změna adresy se jí netýká.</p></div>
       <div class="tip"><p><strong>Tip:</strong> Při prvním spuštění jsou k dispozici ukázkové písně. Pokud je skryjete, lze je kdykoli vrátit tlačítkem <strong>Obnovit ukázkové písně</strong> na konci seznamu.</p></div>
       <div class="tip"><p><strong>Aktualizace:</strong> Po nasazení nové verze se v aplikaci zobrazí oznámení „Je dostupná nová verze aplikace“ s tlačítkem <strong>Aktualizovat</strong>, které aplikaci znovu načte. Na iPhonu může trvat jedno až dvě spuštění z ikony na ploše, než se aktualizace projeví; pokud se oznámení neobjeví, aplikaci zavřete a otevřete ji znovu (případně ji otevřete v Safari).</p></div>
     </section>
@@ -241,12 +255,16 @@
           <thead><tr><th>Oblast</th><th>Co obsahuje</th></tr></thead>
           <tbody>
             <tr><td>Horní lišta</td><td>Tlačítko menu <span class="kbd">☰</span> a název aplikace.</td></tr>
-            <tr><td>Levý panel – horní část</td><td>Přihlášení / účet, přepínač knihovny, stav synchronizace, vyhledávací pole, tlačítka <strong>Nová píseň</strong>, <strong>Import</strong>, <strong>Vybrat</strong>, výběr playlistu a jeho správa.</td></tr>
+            <tr><td>Levý panel – horní část</td><td>Přihlášení / účet, přepínač knihovny, stav synchronizace, vyhledávací pole, tlačítka <strong>Nová píseň</strong>, <strong>Import</strong>, <strong>Vybrat</strong>, výběr playlistu, tlačítko <strong>＋</strong> (nový playlist) a šipka <strong>▾</strong> s nabídkou správy playlistů.</td></tr>
             <tr><td>Levý panel – seznam</td><td>Písně (název + podnadpis), zaškrtávací pole v režimu výběru, šipky pro řazení v playlistu, tlačítko pro obnovení ukázkových písní.</td></tr>
             <tr><td>Levý panel – patička</td><td>Verze aplikace (<code>RRRR.MM.DD.N</code>) a zkrácené id commitu; po najetí myší se zobrazí čas buildu. Porovnáním s posledním release tagem na GitHubu zjistíš, zda máš aktuální verzi.</td></tr>
             <tr><td>Hlavní plocha</td><td>Zobrazení písně s nástrojovou lištou, nebo editor se zdrojem a náhledem; po klepnutí na ikonu nástrojů se lišta otevírá / zavírá.</td></tr>
           </tbody>
         </table>
+      </div>
+      <div class="shots">
+        <figure class="shot"><img src="images/mobile-song.png" alt="Aplikace na telefonu: píseň s akordy a horní lišta s tlačítky menu a úprav" loading="lazy" onerror="this.closest('figure').hidden=true"><figcaption>Telefon: píseň na celou obrazovku; seznam se otevírá tlačítkem ☰.</figcaption></figure>
+        <figure class="shot"><img src="images/mobile-playlist-menu.png" alt="Levý panel na telefonu s otevřenou nabídkou akcí playlistu" loading="lazy" onerror="this.closest('figure').hidden=true"><figcaption>Telefon: levý panel s nabídkou akcí playlistu.</figcaption></figure>
       </div>
     </section>
 
@@ -310,7 +328,7 @@ TRALALA TRALALA
         <li><strong>Porovnat</strong> – zobrazí rozdíly (červeně jejich verze, zeleně vaše).</li>
         <li><strong>Rozhodnu později</strong> – editor zůstane otevřený, text se neztratí; konflikt lze vyřešit později (včetně obnovených konceptů).</li>
       </ul>
-      <div class="warn"><p><strong>Poznámka:</strong> Některé účty nebo prostředí mohou mít přihlášení zablokované (např. nepovolená doména ve Firebase). V instalované aplikaci na ploše iPhonu (PWA) Apple/Google blokují Google OAuth okna – pro přihlášení ke sdílené knihovně otevřete aplikaci v <strong>Safari</strong> (nikoli z ikony na ploše). Místní knihovna v aplikaci na ploše tím není ovlivněna.</p></div>
+      <div class="warn"><p><strong>Přihlášení na iPhonu:</strong> v instalované aplikaci na ploše iPhonu (PWA) se výsledek přihlášení přes Google dříve ztrácel (Apple/Google blokují OAuth okna). Aplikace proto nově běží na vlastní adrese Firebase (<code>song-presenter.web.app</code>), aby se přesměrování po přihlášení vrátilo na stejný původ. <strong>Zda to v instalované iOS aplikaci skutečně funguje, zatím není ověřeno na zařízení</strong> – pokud přihlášení selže, otevřete aplikaci v <strong>Safari</strong> (nikoli z ikony na ploše) a přihlaste se tam. Místní knihovna v aplikaci na ploše tím není ovlivněna. Při jiných potížích (např. nepovolená doména ve Firebase) viz <a href="#faq">Řešení potíží</a>.</p></div>
     </section>
 
     <section id="seznam">
@@ -320,10 +338,15 @@ TRALALA TRALALA
         <li><strong>Nová píseň</strong>: vytvoří píseň se šablonou <code>{title: Nová píseň}</code> a otevře editor.</li>
         <li><strong>Import</strong>: otevře dialog importu (viz níže); stejný dialog se otevře po přetažení souborů do aplikace.</li>
         <li><strong>Playlisty</strong>: výběr z roletky (<strong>Všechny písně</strong> nebo konkrétní playlist), tlačítko <strong>＋</strong> vytvoří <strong>nový playlist</strong> (s výběrem písní) a šipka <strong>▾</strong> vedle něj otevře nabídku s ikonami: <strong>Otevřít playlist z odkazu</strong> (vložíš odkaz na sdílený playlist; je vidět vždy), a při vybraném playlistu <strong>Přejmenovat</strong>, <strong>Upravit playlist</strong> (název a zaškrtnutí písní z celé knihovny; nové písně se přidají na konec, ruční pořadí zůstane), <strong>Sdílet</strong> a <strong>Smazat</strong>.</li>
-        <li><strong>Sdílení playlistu</strong>: volba <strong>Sdílet</strong> v nabídce <strong>▾</strong> zkopíruje odkaz (<code>#/playlist/…</code>), který po otevření vybere daný playlist. Odkaz obsahuje jen identifikátory, ne obsah; funguje pro členy stejné sdílené knihovny (nepřihlášený se nejdřív přihlásí, nečlen nebo smazaný playlist uvidí chybovou hlášku). Místní playlisty (bez přihlášení / mimo sdílenou knihovnu) sdílet nelze, volba je neaktivní.</li>
-        <li><strong>Řazení</strong>: v aktivním playlistu a bez hledání lze písně posouvat šipkami <strong>↑</strong> / <strong>↓</strong>.</li>
-        <li><strong>Přidání / odebrání z playlistu</strong>: v nástrojové liště zobrazené písně (přidat do jiného playlistu, odebrat z aktuálního). Více písní najednou přidáte v režimu <strong>Vybrat</strong> roletkou <strong>Přidat vybrané do playlistu…</strong> (přidají se jen chybějící písně, na konec).</li>
+        <li><strong>Sdílení playlistu</strong>: volba <strong>Sdílet</strong> v nabídce <strong>▾</strong> zkopíruje odkaz ve tvaru <code>…/#/playlist/&lt;knihovna&gt;/&lt;playlist&gt;</code>, který po otevření vybere daný playlist. Odkaz obsahuje jen identifikátory, ne obsah; funguje pouze pro členy téže sdílené knihovny. Nepřihlášený uživatel se nejdřív přihlásí; pokud k playlistu nemá přístup, playlist už neexistuje nebo je odkaz neplatný, zobrazí se příslušná chybová hláška. Místní playlisty (bez přihlášení / mimo sdílenou knihovnu) sdílet nelze, volba je neaktivní. Odkaz lze také vložit do dialogu <strong>Otevřít playlist z odkazu</strong> (viz výše).</li>
+        <li><strong>Jak se odkaz otevře na cílovém zařízení</strong>: na iPhonu / iPadu se odkazy vždy otevírají v <strong>Safari</strong>, ne v nainstalované aplikaci – příjemce se tam musí přihlásit samostatně; alternativně odkaz zkopíruje a vloží do dialogu <strong>Otevřít playlist z odkazu</strong> v nainstalované aplikaci. V Chromiu (Android, počítač) může odkaz otevřít přímo nainstalovaná aplikace (manifest má <code>handle_links: preferred</code> a <code>launch_handler: navigate-existing</code>, takže se použije už otevřené okno aplikace); záleží na nastavení prohlížeče.</li>
+        <li><strong>Řazení</strong>: v aktivním playlistu a bez hledání lze písně posouvat šipkami <strong>↑</strong> / <strong>↓</strong>. Výběr playlistu v roletce smaže aktuální vyhledávání.</li>
+        <li><strong>Přidání / odebrání z playlistu</strong>: v nástrojové liště zobrazené písně roletka <strong>Přidat do playlistu…</strong> nabízí všechny playlisty; ty, které píseň už obsahují, jsou označené symbolem ✓ a nelze je vybrat. Tlačítkem <strong>−</strong> se píseň odebere z aktuálního playlistu. Více písní najednou přidáte v režimu <strong>Vybrat</strong> roletkou <strong>Přidat vybrané do playlistu…</strong> (přidají se jen chybějící písně, na konec).</li>
       </ul>
+      <figure class="shot"><img src="images/playlist-menu.png" alt="Levý panel s vybraným playlistem a otevřenou nabídkou: Otevřít z odkazu, Přejmenovat, Upravit, Sdílet (neaktivní), Smazat" loading="lazy" onerror="this.closest('figure').hidden=true"><figcaption>Nabídka ▾ u playlistu: Otevřít playlist z odkazu, Přejmenovat, Upravit, Sdílet (u místního playlistu neaktivní) a Smazat.</figcaption></figure>
+      <figure class="shot"><img src="images/playlist-edit-dialog.png" alt="Dialog Upravit playlist s názvem a zaškrtávacím seznamem písní z celé knihovny" loading="lazy" onerror="this.closest('figure').hidden=true"><figcaption>Dialog Upravit playlist: název a zaškrtnutí písní z celé knihovny.</figcaption></figure>
+      <figure class="shot"><img src="images/open-playlist-link.png" alt="Dialog Otevřít playlist z odkazu s polem pro vložení odkazu" loading="lazy" onerror="this.closest('figure').hidden=true"><figcaption>Dialog Otevřít playlist z odkazu (je dostupný vždy, i když není vybrán žádný playlist).</figcaption></figure>
+      <figure class="shot"><img src="images/select-mode.png" alt="Režim Vybrat: zaškrtnuté písně a akce exportu včetně roletky Přidat vybrané do playlistu" loading="lazy" onerror="this.closest('figure').hidden=true"><figcaption>Režim Vybrat: export (.spt, ZIP, PDF), tisk a roletka Přidat vybrané do playlistu….</figcaption></figure>
     </section>
 
     <section id="import">
@@ -429,7 +452,7 @@ TRALALA TRALALA
     <section id="architektura">
       <h2>13. Technické pozadí a odkazy</h2>
       <ul>
-        <li><strong>Angular + PWA</strong> (Service Worker / <code>ngsw</code>): instalovatelná aplikace pro iOS, Android, Windows a Linux; nasazení na GitHub Pages z <code>main</code> (<a href="adr/0001-technology-choice.md">ADR 0001</a>, <a href="adr/0003-ui-framework.md">ADR 0003</a>).</li>
+        <li><strong>Angular + PWA</strong> (Service Worker / <code>ngsw</code>): instalovatelná aplikace pro iOS, Android, Windows a Linux; hostování na <strong>Firebase Hosting</strong> (<code>song-presenter.web.app</code>), nasazuje ho CI z <code>main</code>; GitHub Pages už jen přesměrovává na novou adresu (<a href="adr/0001-technology-choice.md">ADR 0001</a>, <a href="adr/0003-ui-framework.md">ADR 0003</a>).</li>
         <li><strong><code>packages/core</code></strong>: parser a serializátor <code>.spt</code>, transpozice akordů, výpočet fitování textu na stránku.</li>
         <li><strong>Lokální úložiště</strong>: písně a playlisty v <code>IndexedDB</code>; nastavení jazyka a preferencí v <code>localStorage</code>; offline fronta změn.</li>
         <li><strong>Firebase Authentication (Google) + Cloud Firestore</strong>: sdílené knihovny, revize, pozvánky, živá relace, ochrana dat pravidly Firestore (<a href="adr/0004-shared-library-firestore.md">ADR 0004</a>, <a href="adr/0005-live-session.md">ADR 0005</a>).</li>
@@ -448,7 +471,10 @@ TRALALA TRALALA
             <tr><td>Nevidím píseň v seznamu</td><td>Zkontrolujte vyhledávací pole a zvolený playlist (<strong>Všechny písně</strong>). Píseň může být také ve sdílené knihovně, nikoli v místní.</td></tr>
             <tr><td>Píseň se nevešla na obrazovku</td><td>Zapněte <strong>Přizpůsobit stránce</strong>; pokud ani nejmenší písmo nestačí, stránka se posouvá. Zkuste vypnout velká písmena nebo rozdělit velmi dlouhou píseň.</td></tr>
             <tr><td>Akordy se netransponují</td><td>Transponují se pouze rozpoznané akordy v <code>[...]</code>; textové poznámky a neznámé značky zůstávají beze změn.</td></tr>
-            <tr><td>Přihlášení selhalo</td><td>Zkontrolujte internetové připojení a povolenou doménu ve Firebase. Na iPhonu v aplikaci z plochy (PWA) otevřete aplikaci v Safari a přihlaste se tam – Google OAuth v instalované iOS PWA je blokované. Bez přihlášení funguje místní knihovna.</td></tr>
+            <tr><td>Přihlášení selhalo</td><td>Zkontrolujte internetové připojení a povolenou doménu ve Firebase. Za chybovou hláškou je v hranatých závorkách kód chyby Firebase, např. <code>[auth/…]</code> – uveďte ho při hlášení problému. Na iPhonu v aplikaci z plochy (PWA) můžete zkusit otevřít aplikaci v Safari a přihlásit se tam (Google OAuth v instalované iOS PWA býval blokovaný; oprava zatím není ověřena na zařízení). Bez přihlášení funguje místní knihovna.</td></tr>
+            <tr><td>„Přihlášení se nevrátilo do aplikace (výsledek přesměrování se ztratil)“</td><td>Přihlášení přes Google proběhlo, ale výsledek se do aplikace nevrátil (typicky v instalované iOS aplikaci). Zkuste to znovu; pokud se hláška opakuje, přihlaste se v <strong>Safari</strong> a problém nahlaste i s případným kódem <code>[auth/…]</code>.</td></tr>
+            <tr><td>Odkaz na playlist se neotevře</td><td>Odkaz funguje jen pro členy téže sdílené knihovny: přihlaste se a zkontrolujte členství. Hláška „Playlist už neexistuje“ znamená, že byl smazán; „Odkaz na playlist je neplatný“, že byl zkopírován poškozený. Na iPhonu se odkaz otevře v Safari – vložte ho raději do dialogu <strong>Otevřít playlist z odkazu</strong> v nainstalované aplikaci.</td></tr>
+            <tr><td>Po přechodu na novou adresu chybí písně</td><td>Místní knihovna staré adresy se nepřenáší. Písně exportujte na staré adrese (<code>.spt</code> / ZIP) a naimportujte je na <code>song-presenter.web.app</code>; sdílená knihovna je beze změny.</td></tr>
             <tr><td>Změny se neodesílají na server</td><td>Jste pravděpodobně offline – stav <em>Čeká na připojení</em>; změny se odešlou po obnovení spojení. Zkontrolujte také členství a oprávnění v knihovně.</td></tr>
             <tr><td>Někdo upravil stejnou píseň</td><td>Otevře se dialog <strong>Konflikt úprav</strong>: porovnejte rozdíly a vyberte ponechání své verze nebo převzetí cizí; nic se neztratí, starší verze zůstane v historii.</td></tr>
             <tr><td>Import hlásí varování</td><td>Zkontrolujte štítky u jednotlivých souborů (kódování, chybí název, duplikát, bez akordů). Vhodné soubory označíte tlačítkem <strong>Označit vše vhodné</strong>.</td></tr>

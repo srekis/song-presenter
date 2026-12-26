@@ -126,6 +126,12 @@
       border-radius: 0 8px 8px 0;
       margin: 14px 0;
     }
+    figure.shot { margin: 16px 0; }
+    figure.shot img { display: block; max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow); }
+    figure.shot figcaption { font-size: .85rem; color: var(--muted); margin-top: 6px; }
+    .shots { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
+    .shots figure.shot { margin: 8px 0; }
+    .shots figure.shot img { max-width: 260px; }
     .tip { border-color: var(--ok); background: #ecfdf5; }
     .warn { border-color: var(--warn); background: #fffbeb; }
     .note p:last-child, .tip p:last-child, .warn p:last-child { margin-bottom: 0; }
@@ -173,7 +179,7 @@
     <a href="app-documentation.html" lang="cs">Čeština</a>
     <a href="app-documentation.en.html" aria-current="true" lang="en">English</a>
   </span>
-  <a href="https://srekis.github.io/song-presenter/" target="_blank" rel="noopener">Open app ↗</a>
+  <a href="https://song-presenter.web.app/" target="_blank" rel="noopener">Open app ↗</a>
 </header>
 
 <div class="layout">
@@ -223,12 +229,20 @@
     <section id="start">
       <h2>2. Quick start &amp; installation</h2>
       <ol class="steps">
-        <li>Open the app at <a href="https://srekis.github.io/song-presenter/" target="_blank" rel="noopener">srekis.github.io/song-presenter</a> in your browser.</li>
+        <li>Open the app at <a href="https://song-presenter.web.app/" target="_blank" rel="noopener">song-presenter.web.app</a> in your browser. (The old address <code>srekis.github.io/song-presenter</code> now only redirects to the new one and keeps the part after <code>#</code>, so old invite links still work.)</li>
         <li>Start immediately without signing in – songs are stored in the local library on your device (<code>IndexedDB</code>).</li>
         <li>Add songs with <strong>Import</strong>, by dragging files onto the window, or with <strong>New song</strong>.</li>
         <li>Click a song in the left panel to display it; use arrow keys or swipes to move between songs.</li>
-        <li>To install it on your desktop or home screen, choose “Install app” in your browser (PWA, <code>standalone</code> / <code>fullscreen</code> display). The installed app works offline and hides browser chrome on iPhone.</li>
+        <li>To install it on your desktop or home screen, follow the instructions below (PWA, <code>standalone</code> / <code>fullscreen</code> display). The installed app works offline and hides browser chrome on iPhone.</li>
       </ol>
+      <figure class="shot"><img src="images/main-view.png" alt="Main screen of the app: song and playlist list on the left, a song with chords above the lyrics on the right" loading="lazy" onerror="this.closest('figure').hidden=true"><figcaption>Main screen: the sidebar with the song list and a selected playlist on the left, a song with chords above the lyrics on the right.</figcaption></figure>
+      <h3>Installing as an app</h3>
+      <ul>
+        <li><strong>iPhone / iPad (Safari)</strong>: open <code>song-presenter.web.app</code> in Safari, tap <strong>Share</strong> and choose <strong>Add to Home Screen</strong>.</li>
+        <li><strong>Android (Chrome)</strong>: choose <strong>Install app</strong> (or <strong>Add to Home screen</strong>) in the browser menu.</li>
+        <li><strong>Windows / Linux (Chrome, Edge)</strong>: click the <strong>Install</strong> icon in the address bar, or choose <strong>Install Song Presenter</strong> in the menu.</li>
+      </ul>
+      <div class="warn"><p><strong>Moving from the old address:</strong> the app moved from <code>srekis.github.io/song-presenter</code> to <code>song-presenter.web.app</code>. If you installed the old version, uninstall it and install the app again from the new address. Each address has its own local storage, so <strong>the local library of the old address is not carried over</strong> – export your songs to <code>.spt</code> first (select songs → <strong>Export .spt</strong> / <strong>ZIP</strong>) and import them on the new address. The <strong>shared library</strong> lives in the cloud and is not affected by the address change.</p></div>
       <div class="tip"><p><strong>Tip:</strong> Demo songs are available on first launch. If you hide them, you can restore them anytime with <strong>Restore demo songs</strong> at the bottom of the song list.</p></div>
       <div class="tip"><p><strong>Updates:</strong> When a new version is deployed, a “A new version of the app is available” notification with an <strong>Update</strong> button appears and reloads the app. On iPhone it can take one or two launches from the home-screen icon before the update is detected; if no notification appears, close and reopen the app (or open it in Safari).</p></div>
     </section>
@@ -241,12 +255,16 @@
           <thead><tr><th>Area</th><th>Contents</th></tr></thead>
           <tbody>
             <tr><td>Top bar</td><td>Menu button <span class="kbd">☰</span> and the app name.</td></tr>
-            <tr><td>Sidebar – top</td><td>Account / sign-in, library switcher, sync status, search field, <strong>New song</strong>, <strong>Import</strong>, <strong>Select</strong>, playlist selector and playlist management.</td></tr>
+            <tr><td>Sidebar – top</td><td>Account / sign-in, library switcher, sync status, search field, <strong>New song</strong>, <strong>Import</strong>, <strong>Select</strong>, playlist selector, the <strong>＋</strong> button (new playlist) and the <strong>▾</strong> arrow with the playlist actions menu.</td></tr>
             <tr><td>Sidebar – list</td><td>Songs (title + subtitle), checkboxes in selection mode, reorder arrows in a playlist, restore demo songs button.</td></tr>
             <tr><td>Sidebar – footer</td><td>App version (<code>YYYY.MM.DD.N</code>) and short commit id; hover to see the build time. Compare it with the latest release tag on GitHub to check you run the current version.</td></tr>
             <tr><td>Main area</td><td>Song view with toolbar, or editor with source and preview; the toolbar opens/closes via the tools icon.</td></tr>
           </tbody>
         </table>
+      </div>
+      <div class="shots">
+        <figure class="shot"><img src="images/mobile-song.png" alt="The app on a phone: a song with chords and a top bar with menu and edit buttons" loading="lazy" onerror="this.closest('figure').hidden=true"><figcaption>Phone: the song fills the screen; the list opens with the ☰ button.</figcaption></figure>
+        <figure class="shot"><img src="images/mobile-playlist-menu.png" alt="The sidebar on a phone with the playlist actions menu open" loading="lazy" onerror="this.closest('figure').hidden=true"><figcaption>Phone: the sidebar with the playlist actions menu.</figcaption></figure>
       </div>
     </section>
 
@@ -310,7 +328,7 @@ TRALALA TRALALA
         <li><strong>Compare</strong> – shows the differences (theirs in red, yours in green).</li>
         <li><strong>Decide later</strong> – the editor stays open so no text is lost; the conflict can be resolved later (including recovered drafts).</li>
       </ul>
-      <div class="warn"><p><strong>Note:</strong> Sign-in may fail in some environments (for example, a domain not authorized in Firebase). In the installed home-screen app on iPhone (PWA), Apple/Google block Google OAuth windows – to sign in to a shared library, open the app in <strong>Safari</strong> (not from the home-screen icon). The local library in the installed app is unaffected.</p></div>
+      <div class="warn"><p><strong>Signing in on iPhone:</strong> in the installed home-screen app on iPhone (PWA) the Google sign-in result used to get lost (Apple/Google block OAuth windows). The app therefore now runs on Firebase's own address (<code>song-presenter.web.app</code>) so the redirect after sign-in returns to the same origin. <strong>Whether this really works in the installed iOS app has not been verified on a device yet</strong> – if sign-in fails, open the app in <strong>Safari</strong> (not from the home-screen icon) and sign in there. The local library in the installed app is unaffected. For other problems (for example a domain not authorized in Firebase) see <a href="#faq">Troubleshooting</a>.</p></div>
     </section>
 
     <section id="seznam">
@@ -320,10 +338,15 @@ TRALALA TRALALA
         <li><strong>New song</strong>: creates a song with a <code>{title: New song}</code> template and opens the editor.</li>
         <li><strong>Import</strong>: opens the import dialog (below); the same dialog appears when files are dropped onto the app.</li>
         <li><strong>Playlists</strong>: choose from the dropdown (<strong>All songs</strong> or a specific playlist), the <strong>＋</strong> button creates a <strong>new playlist</strong> (with song picker) and the <strong>▾</strong> arrow next to it opens a menu with icons: <strong>Open playlist from link</strong> (paste a shared playlist link; always available) and, while a playlist is selected, <strong>Rename</strong>, <strong>Edit playlist</strong> (name and ticking songs from the whole library; new songs are appended, manual order is kept), <strong>Share</strong> and <strong>Delete</strong>.</li>
-        <li><strong>Sharing a playlist</strong>: the <strong>Share</strong> entry in the <strong>▾</strong> menu copies a link (<code>#/playlist/…</code>) that opens the app and selects that playlist. It carries identifiers only, no content, and works for members of the same shared library (a signed-out user signs in first; a non-member, or a deleted playlist, gets an error message). Local playlists (not signed in / not in a shared library) cannot be shared; the entry is disabled.</li>
-        <li><strong>Reordering</strong>: in an active playlist without an active search, use <strong>↑</strong> / <strong>↓</strong> next to a song.</li>
-        <li><strong>Add / remove from playlist</strong>: available in the song toolbar (add to another playlist, remove from the current one). To add several songs at once, use <strong>Select</strong> mode and the <strong>Add selected to playlist…</strong> dropdown (only missing songs are appended).</li>
+        <li><strong>Sharing a playlist</strong>: the <strong>Share</strong> entry in the <strong>▾</strong> menu copies a link of the form <code>…/#/playlist/&lt;library&gt;/&lt;playlist&gt;</code> that opens the app and selects that playlist. It carries identifiers only, no content, and works only for members of the same shared library. A signed-out user signs in first; if they have no access, the playlist no longer exists or the link is invalid, a matching error message is shown. Local playlists (not signed in / not in a shared library) cannot be shared; the entry is disabled. A link can also be pasted into the <strong>Open playlist from link</strong> dialog (see above).</li>
+        <li><strong>How a link opens on the target device</strong>: on iPhone / iPad links always open in <strong>Safari</strong>, not in the installed app – the recipient has to sign in there separately; alternatively, copy the link and paste it into the <strong>Open playlist from link</strong> dialog in the installed app. On Chromium (Android, desktop) the installed app can open the link directly (the manifest has <code>handle_links: preferred</code> and <code>launch_handler: navigate-existing</code>, so an already open app window is reused); this depends on browser settings.</li>
+        <li><strong>Reordering</strong>: in an active playlist without an active search, use <strong>↑</strong> / <strong>↓</strong> next to a song. Choosing a playlist in the dropdown clears the current search.</li>
+        <li><strong>Add / remove from playlist</strong>: in the toolbar of the displayed song, the <strong>Add to playlist…</strong> dropdown lists all playlists; those that already contain the song are marked with a ✓ and cannot be chosen. The <strong>−</strong> button removes the song from the current playlist. To add several songs at once, use <strong>Select</strong> mode and the <strong>Add selected to playlist…</strong> dropdown (only missing songs are appended).</li>
       </ul>
+      <figure class="shot"><img src="images/playlist-menu.png" alt="Sidebar with a selected playlist and the open menu: Open from link, Rename, Edit, Share (disabled), Delete" loading="lazy" onerror="this.closest('figure').hidden=true"><figcaption>The ▾ menu next to the playlist: Open playlist from link, Rename, Edit, Share (disabled for a local playlist) and Delete. (The screenshots show the Czech interface.)</figcaption></figure>
+      <figure class="shot"><img src="images/playlist-edit-dialog.png" alt="Edit playlist dialog with the name and a checklist of songs from the whole library" loading="lazy" onerror="this.closest('figure').hidden=true"><figcaption>Edit playlist dialog: the name and ticking songs from the whole library.</figcaption></figure>
+      <figure class="shot"><img src="images/open-playlist-link.png" alt="Open playlist from link dialog with a field for pasting a link" loading="lazy" onerror="this.closest('figure').hidden=true"><figcaption>Open playlist from link dialog (always available, even when no playlist is selected).</figcaption></figure>
+      <figure class="shot"><img src="images/select-mode.png" alt="Select mode: ticked songs and export actions including the Add selected to playlist dropdown" loading="lazy" onerror="this.closest('figure').hidden=true"><figcaption>Select mode: export (.spt, ZIP, PDF), print and the Add selected to playlist… dropdown.</figcaption></figure>
     </section>
 
     <section id="import">
@@ -429,7 +452,7 @@ TRALALA TRALALA
     <section id="architektura">
       <h2>13. Technical background &amp; links</h2>
       <ul>
-        <li><strong>Angular + PWA</strong> (Service Worker / <code>ngsw</code>): installable app for iOS, Android, Windows and Linux; deployed to GitHub Pages from <code>main</code> (<a href="adr/0001-technology-choice.md">ADR 0001</a>, <a href="adr/0003-ui-framework.md">ADR 0003</a>).</li>
+        <li><strong>Angular + PWA</strong> (Service Worker / <code>ngsw</code>): installable app for iOS, Android, Windows and Linux; hosted on <strong>Firebase Hosting</strong> (<code>song-presenter.web.app</code>), deployed by CI from <code>main</code>; GitHub Pages now only redirects to the new address (<a href="adr/0001-technology-choice.md">ADR 0001</a>, <a href="adr/0003-ui-framework.md">ADR 0003</a>).</li>
         <li><strong><code>packages/core</code></strong>: <code>.spt</code> parser/serializer, chord transposition and font-fitting calculation.</li>
         <li><strong>Local storage</strong>: songs and playlists in <code>IndexedDB</code>; language and preferences in <code>localStorage</code>; offline queue of pending changes.</li>
         <li><strong>Firebase Authentication (Google) + Cloud Firestore</strong>: shared libraries, revisions, invites, live session, access control via Firestore rules (<a href="adr/0004-shared-library-firestore.md">ADR 0004</a>, <a href="adr/0005-live-session.md">ADR 0005</a>).</li>
@@ -448,7 +471,10 @@ TRALALA TRALALA
             <tr><td>A song is missing from the list</td><td>Check the search field and the selected playlist (<strong>All songs</strong>). The song may also be in a shared library rather than the local one.</td></tr>
             <tr><td>A song does not fit on one screen</td><td>Enable <strong>Fit to page</strong>; if even the smallest font is too big, the view scrolls. Try turning off capital letters or splitting a very long song.</td></tr>
             <tr><td>Chords are not transposed</td><td>Only recognized chords in <code>[...]</code> are transposed; text notes and unknown symbols are left unchanged.</td></tr>
-            <tr><td>Sign-in fails</td><td>Check your internet connection and the domain authorized in Firebase. On iPhone in the installed home-screen app (PWA), open the app in Safari and sign in there – Google OAuth is blocked inside an installed iOS PWA. The local library works without signing in.</td></tr>
+            <tr><td>Sign-in fails</td><td>Check your internet connection and the domain authorized in Firebase. The error message ends with the Firebase error code in square brackets, e.g. <code>[auth/…]</code> – include it when reporting the problem. On iPhone in the installed home-screen app (PWA) you can try opening the app in Safari and signing in there (Google OAuth used to be blocked inside an installed iOS PWA; the fix has not been verified on a device yet). The local library works without signing in.</td></tr>
+            <tr><td>“Sign-in did not return to the app (the redirect result was lost)”</td><td>The Google sign-in completed but its result never reached the app (typically in the installed iOS app). Try again; if the message repeats, sign in in <strong>Safari</strong> and report the problem together with any <code>[auth/…]</code> code.</td></tr>
+            <tr><td>A playlist link does not open</td><td>A link only works for members of the same shared library: sign in and check your membership. “The playlist no longer exists” means it was deleted; “The playlist link is not valid” means the link was damaged when copied. On iPhone the link opens in Safari – paste it into the <strong>Open playlist from link</strong> dialog of the installed app instead.</td></tr>
+            <tr><td>Songs are missing after moving to the new address</td><td>The local library of the old address is not carried over. Export your songs on the old address (<code>.spt</code> / ZIP) and import them on <code>song-presenter.web.app</code>; the shared library is unchanged.</td></tr>
             <tr><td>Changes are not uploaded</td><td>You are probably offline – status <em>Waiting for connection</em>; changes are sent once the connection returns. Also check membership and permissions in the library.</td></tr>
             <tr><td>Someone else edited the same song</td><td>A <strong>Conflict</strong> dialog appears: compare the differences and choose to keep yours or take theirs; nothing is lost and older versions remain in history.</td></tr>
             <tr><td>Import reports warnings</td><td>Check the badges on individual files (encoding, missing title, duplicate, no chords). Use <strong>Select all suitable</strong> to mark the valid files.</td></tr>
