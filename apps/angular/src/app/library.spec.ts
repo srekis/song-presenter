@@ -219,6 +219,32 @@ describe('Library playlists', () => {
         expect(library.visible().map((s) => s.id)).toEqual(['demo:x']);
     });
 
+    it('appends only missing songs in the given order when adding several to a playlist', async () => {
+        const {storage, create} = setup();
+        const library = await create();
+        const extra = await library.addSong('{title: Extra}\n[A]e');
+        const id = (await library.createPlaylistWithSongs('Set', ['demo:y'])) as string;
+        await library.addSongsToPlaylist(id, [extra, 'demo:y', 'demo:x']);
+        expect((storage.data.playlists.get(id) as Playlist).songIds).toEqual(['demo:y', extra, 'demo:x']);
+    });
+
+    it('edits a playlist keeping manual order, removing unticked and appending new songs', async () => {
+        const {storage, create} = setup();
+        const library = await create();
+        const extra = await library.addSong('{title: Extra}\n[A]e');
+        const id = (await library.createPlaylistWithSongs('Old', ['demo:y', 'demo:x'])) as string;
+        await library.editPlaylist(id, 'Newer', [extra, 'demo:y']);
+        expect(storage.data.playlists.get(id)).toEqual({id, name: 'Newer', songIds: ['demo:y', extra]});
+    });
+
+    it('ignores edits of an unknown playlist', async () => {
+        const {storage, create} = setup();
+        const library = await create();
+        await library.editPlaylist('nope', 'X', ['demo:x']);
+        await library.addSongsToPlaylist('nope', ['demo:x']);
+        expect(storage.data.playlists.size).toBe(0);
+    });
+
     it('renames and deletes a playlist, resetting the active filter', async () => {
         const {storage, create} = setup();
         const library = await create();

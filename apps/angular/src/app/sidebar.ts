@@ -6,6 +6,7 @@ import {Library} from './library';
 import {LibraryBar} from './library-bar';
 import type {SongEntry} from './models';
 import {PlaylistDialog} from './playlist-dialog';
+import {Sharing} from './sharing';
 import {exportSongsAsPdf, exportSongsAsSpt, exportSongsAsZip, printSongs} from './song-export';
 import {UppercasePreference} from './uppercase-preference';
 
@@ -21,6 +22,7 @@ export class Sidebar {
     protected readonly t = t;
     protected readonly build = BuildInfo;
     protected readonly library = inject(Library);
+    private readonly sharing = inject(Sharing);
     private readonly uppercase = inject(UppercasePreference);
     public readonly newSong = output<void>();
     public readonly importFiles = output<Array<File>>();
@@ -143,11 +145,59 @@ export class Sidebar {
         });
     }
 
+    /** Picking a playlist clears the search so the whole playlist (or all songs) is shown. */
     protected selectPlaylist(event: Event): void {
+        this.library.query.set('');
         this.library.activePlaylistId.set((event.target as HTMLSelectElement).value || null);
     }
 
+    protected readonly shareMessage = signal<string | null>(null);
+    private shareTimer: ReturnType<typeof setTimeout> | undefined;
+
+    /** Link to the active playlist; null for local playlists, which only exist on this device. */
+    protected readonly shareLink = computed(() => {
+        const playlist = this.library.activePlaylist();
+        return playlist ? this.sharing.shareLink(playlist.id) : null;
+    });
+
+    protected async sharePlaylist(): Promise<void> {
+        const link = this.shareLink();
+        if (!link) {
+            return;
+        }
+        let message = t('playlistLinkCopied');
+        try {
+            await navigator.clipboard.writeText(link);
+        } catch {
+            // No clipboard access (insecure context or denied): let the user copy it by hand.
+            prompt(t('copyFailed'), link);
+            message = '';
+        }
+        this.shareMessage.set(message || null);
+        clearTimeout(this.shareTimer);
+        this.shareTimer = setTimeout(() => this.shareMessage.set(null), 4000);
+    }
+
     protected readonly creatingPlaylist = signal(false);
+    protected readonly editingPlaylist = signal(false);
+
+    /** Playlists offered for bulk add, the active one first. */
+    protected readonly playlistChoices = computed(() => {
+        const activeId = this.library.activePlaylistId();
+        const all = this.library.playlists();
+        return [...all.filter((p) => p.id === activeId), ...all.filter((p) => p.id !== activeId)];
+    });
+
+    /** Adds the selected songs (in the order shown) that the chosen playlist does not have yet; the selection stays. */
+    protected async addSelectedToPlaylist(event: Event): Promise<void> {
+        const select = event.target as HTMLSelectElement;
+        const playlistId = select.value;
+        select.value = '';
+        const ids = this.selectedSongs().map((s) => s.id);
+        if (playlistId && ids.length) {
+            await this.library.addSongsToPlaylist(playlistId, ids);
+        }
+    }
 
     protected renamePlaylist(): void {
         const playlist = this.library.activePlaylist();

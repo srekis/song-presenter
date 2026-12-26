@@ -12,7 +12,7 @@ const Demos: Array<SongEntry> = [
     {id: 'demo:c', title: 'Gama hymna', source: '[D]c', demo: true},
 ];
 
-async function mount() {
+async function mount(editId?: string, seed?: {name: string; songIds: Array<string>}) {
     TestBed.configureTestingModule({
         providers: [
             {provide: SongStorage, useValue: new MemoryStorage()},
@@ -21,7 +21,11 @@ async function mount() {
     });
     const library = TestBed.inject(Library);
     await library.load();
+    const seededId = seed ? await library.createPlaylistWithSongs(seed.name, seed.songIds) : null;
     const fixture = TestBed.createComponent(PlaylistDialog);
+    if (editId || seededId) {
+        fixture.componentRef.setInput('playlistId', editId ?? seededId);
+    }
     let closed = 0;
     fixture.componentInstance.closed.subscribe(() => closed++);
     await fixture.whenStable();
@@ -57,6 +61,21 @@ describe('PlaylistDialog', () => {
         const playlist = library.playlists().find((p) => p.name === 'Nedělní');
         expect(playlist?.songIds).toEqual(['demo:a', 'demo:c']);
         expect(library.activePlaylistId()).toBe(playlist?.id);
+        expect(closedCount()).toBe(1);
+    });
+
+    it('edits an existing playlist: prefilled, saves rename, removals and appended additions', async () => {
+        const {el, library, input, checkbox, submit, closedCount} = await mount(undefined, {name: 'Večer', songIds: ['demo:c', 'demo:a']});
+        expect((el.querySelector('input[aria-label="Název playlistu"]') as HTMLInputElement).value).toBe('Večer');
+        expect(el.querySelector('[role="status"]')?.textContent).toContain('Vybráno 2 z 3');
+        expect(el.querySelector('button.primary')?.textContent?.trim()).toBe('Uložit');
+        await input('input[aria-label="Název playlistu"]', 'Ráno');
+        await checkbox('Alfa');
+        await checkbox('Beta');
+        await submit();
+        const playlist = library.playlists()[0];
+        expect(playlist).toMatchObject({name: 'Ráno', songIds: ['demo:c', 'demo:b']});
+        expect(library.playlists()).toHaveLength(1);
         expect(closedCount()).toBe(1);
     });
 

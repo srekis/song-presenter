@@ -259,3 +259,84 @@ describe('Sharing join flow', () => {
         expect(sharing.join()).toBeNull();
     });
 });
+
+describe('Sharing playlist links', () => {
+    const seedPlaylists = (store: FakeSharedStore) => {
+        seedLibrary(store, 'L4', 'Kapela');
+        store.docs.set('libraries/L4/playlists/pl8', {name: 'Mše', songIds: ['s1'], version: 1, deleted: false});
+        store.docs.set('libraries/L4/playlists/gone', {name: 'Smazaný', songIds: [], version: 2, deleted: true});
+    };
+
+    it('opens the library, selects the playlist, clears the search and the hash for a member', async () => {
+        history.replaceState(null, '', '/#/playlist/L4/pl8');
+        const {sharing, auth, library} = setup(seedPlaylists);
+        library.query.set('hledat');
+        await auth.signIn();
+        await flush();
+        expect(library.session()?.libraryId).toBe('L4');
+        expect(library.activePlaylistId()).toBe('pl8');
+        expect(library.query()).toBe('');
+        expect(sharing.playlistOpen()).toBeNull();
+        expect(location.hash).toBe('');
+        expect(sessionStorage.getItem('sp.playlistLink')).toBeNull();
+    });
+
+    it('asks a signed-out user to sign in first and keeps the link for after the sign-in', async () => {
+        history.replaceState(null, '', '/#/playlist/L4/pl8');
+        const {sharing} = setup(seedPlaylists);
+        await flush();
+        expect(sharing.playlistOpen()).toMatchObject({phase: 'needs-signin', ref: {libraryId: 'L4', playlistId: 'pl8'}});
+        expect(location.hash).toBe('');
+        expect(sessionStorage.getItem('sp.playlistLink')).toContain('playlist/L4/pl8');
+    });
+
+    it('resumes after a sign-in redirect using the link kept in sessionStorage', async () => {
+        sessionStorage.setItem('sp.playlistLink', '/#/playlist/L4/pl8');
+        sessionStorage.setItem('sp.authRedirect', '1');
+        const {library, backend} = setup(seedPlaylists);
+        await flush();
+        backend.emit(Pepa);
+        await flush();
+        expect(library.activePlaylistId()).toBe('pl8');
+    });
+
+    it('reports a library the user is not a member of without opening it', async () => {
+        history.replaceState(null, '', '/#/playlist/L9/pl8');
+        const {sharing, auth, library} = setup((s) => {
+            seedPlaylists(s);
+            s.docs.set('libraries/L9', {name: 'Cizí', ownerUid: 'boss'});
+        });
+        await auth.signIn();
+        await flush();
+        expect(sharing.playlistOpen()).toMatchObject({phase: 'error', message: expect.stringContaining('nemáte přístup')});
+        expect(library.session()?.libraryId).not.toBe('L9');
+        expect(library.activePlaylistId()).toBeNull();
+    });
+
+    it('reports a playlist that does not exist or was deleted', async () => {
+        history.replaceState(null, '', '/#/playlist/L4/gone');
+        const {sharing, auth, library} = setup(seedPlaylists);
+        await auth.signIn();
+        await flush();
+        expect(sharing.playlistOpen()).toMatchObject({phase: 'error', message: 'Playlist už neexistuje nebo byl smazán.'});
+        expect(library.activePlaylistId()).toBeNull();
+    });
+
+    it('reports an invalid link and clears it from the address', async () => {
+        history.replaceState(null, '', '/#/playlist/L4/bad%20id');
+        const {sharing} = setup(seedPlaylists);
+        await flush();
+        expect(sharing.playlistOpen()).toMatchObject({phase: 'error', message: 'Odkaz na playlist je neplatný.'});
+        expect(location.hash).toBe('');
+    });
+
+    it('builds a share link only for playlists of a shared library while signed in', async () => {
+        const {sharing, auth} = setup(seedPlaylists);
+        await flush();
+        expect(sharing.shareLink('pl8')).toBeNull();
+        await auth.signIn();
+        sharing.switchTo('L4');
+        await flush();
+        expect(sharing.shareLink('pl8')).toBe(`${location.origin}/#/playlist/L4/pl8`);
+    });
+});

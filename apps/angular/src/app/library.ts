@@ -284,6 +284,16 @@ export class Library {
         await this.updatePlaylist(playlistId, (p) => pl.addSong(p, songId));
     }
 
+    /** Appends the songs that are not in the playlist yet, in the given order. */
+    public async addSongsToPlaylist(playlistId: string, songIds: ReadonlyArray<string>): Promise<void> {
+        await this.updatePlaylist(playlistId, (p) => pl.addSongs(p, songIds));
+    }
+
+    /** Renames the playlist and sets its songs: unlisted ones are removed, new ones are appended, kept ones keep their order. */
+    public async editPlaylist(playlistId: string, name: string, songIds: ReadonlyArray<string>): Promise<void> {
+        await this.updatePlaylist(playlistId, (p) => pl.editPlaylist(p, name, songIds));
+    }
+
     public async removeFromPlaylist(playlistId: string, songId: string): Promise<void> {
         await this.updatePlaylist(playlistId, (p) => pl.removeSong(p, songId));
     }

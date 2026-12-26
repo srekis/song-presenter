@@ -177,11 +177,11 @@
     >
       <app-icon name="remove" />
     </button>
-    } @if (otherPlaylists().length) {
+    } @if (playlistChoices().length) {
     <select [attr.aria-label]="t('addToPlaylist')" (change)="addToPlaylist($event)">
       <option value="">{{ t('addToPlaylist') }}</option>
-      @for (playlist of otherPlaylists(); track playlist.id) {
-      <option [value]="playlist.id">{{ playlist.name }}</option>
+      @for (playlist of playlistChoices(); track playlist.id) {
+      <option [value]="playlist.id" [disabled]="playlist.contains">{{ playlist.contains ? '✓ ' : '' }}{{ playlist.name }}</option>
       }
     </select>
     }

@@ -163,7 +163,10 @@ export class SongView {
         this.library.saveSong(this.song().id, source);
     }
 
-    protected readonly otherPlaylists = computed(() => this.library.playlists().filter((p) => !p.songIds.includes(this.song().id)));
+    /** All playlists; those that already contain the song are flagged so they show as ticked and disabled. */
+    protected readonly playlistChoices = computed(() =>
+        this.library.playlists().map((p) => ({id: p.id, name: p.name, contains: p.songIds.includes(this.song().id)})),
+    );
 
     /** Side the next shown song slides in from (set by arrows/swipe, cleared once animated). */
     private enterFrom: -1 | 0 | 1 = 0;

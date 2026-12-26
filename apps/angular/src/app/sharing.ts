@@ -5,6 +5,7 @@ import {Library} from './library';
 import {isWriteRejection} from './shared/conflict';
 import {DraftStore} from './shared/drafts';
 import {parseInvite} from './shared/invite';
+import {type PlaylistRef, parsePlaylistLink, playlistLink} from './shared/playlist-link';
 import {SharedSession} from './shared/shared-session';
 import {type RemoteMembership, type SharedStore, SharedStoreFactory, type Unsubscribe} from './shared/shared-store';
 import {PlanError, planCreateLibrary, planJoin, type Role} from './shared/write-plans';
@@ -16,6 +17,7 @@ export const DraftStoreToken = new InjectionToken<DraftStore>('DRAFT_STORE', {
 
 const ActiveKey = 'sp.activeLibrary';
 const JoinKey = 'sp.joinCode';
+const PlaylistLinkKey = 'sp.playlistLink';
 const SignedInKey = 'sp.signedIn';
 
 export interface LibraryRef {
@@ -29,6 +31,12 @@ export interface JoinState {
     phase: 'needs-signin' | 'loading' | 'confirm' | 'joining' | 'error';
     libraryId?: string;
     expiresAtMs?: number | null;
+    message?: string;
+}
+
+export interface PlaylistLinkState {
+    ref: PlaylistRef;
+    phase: 'needs-signin' | 'loading' | 'error';
     message?: string;
 }
 
@@ -57,6 +65,9 @@ export class Sharing {
     public readonly error = signal<string | null>(null);
     public readonly join = signal<JoinState | null>(null);
     public readonly sharingOpen = signal(false);
+    /** Opening of a shared playlist link (`#/playlist/<library>/<playlist>`). */
+    public readonly playlistOpen = signal<PlaylistLinkState | null>(null);
+    private readonly membershipsReady = signal(false);
 
     private store?: Promise<SharedStore>;
     private membershipsLoaded = false;
@@ -70,6 +81,21 @@ export class Sharing {
             const resolved = this.auth.resolved();
             untracked(() => this.onAuth(user?.uid ?? null, resolved));
         });
+        // Continue opening a playlist link as auth, memberships and the library data become available.
+        effect(() => {
+            const state = this.playlistOpen();
+            const session = this.library.session();
+            this.auth.user();
+            this.auth.resolved();
+            this.membershipsReady();
+            this.memberships();
+            session?.loaded();
+            session?.playlistsLoaded();
+            session?.playlists();
+            if (state) {
+                untracked(() => this.advancePlaylistLink());
+            }
+        });
     }
 
     /** Call once at startup, after `auth.start()`. */
@@ -82,6 +108,10 @@ export class Sharing {
         const stored = sessionStorage.getItem(JoinKey);
         if (stored && !this.join()) {
             this.beginJoin(stored);
+        }
+        const storedLink = parsePlaylistLink(sessionStorage.getItem(PlaylistLinkKey) ?? '');
+        if (storedLink && !(this.join() || this.playlistOpen())) {
+            this.beginPlaylistLink(storedLink);
         }
     }
 
@@ -175,15 +205,97 @@ export class Sharing {
         const code = parseInvite(location.hash);
         if (code) {
             this.beginJoin(code);
+            return;
+        }
+        if (/^#?\/?playlist\//.test(location.hash)) {
+            const ref = parsePlaylistLink(location.hash);
+            if (ref) {
+                this.beginPlaylistLink(ref);
+            } else {
+                this.playlistOpen.set({ref: {libraryId: '', playlistId: ''}, phase: 'error', message: t('playlistLinkInvalid')});
+                this.clearHash('playlist/');
+            }
+        }
+    }
+
+    private clearHash(marker: string): void {
+        if (location.hash.includes(marker)) {
+            history.replaceState(null, '', location.pathname + location.search);
         }
     }
 
     private finishJoin(): void {
         sessionStorage.removeItem(JoinKey);
         this.join.set(null);
-        if (location.hash.includes('join/')) {
-            history.replaceState(null, '', location.pathname + location.search);
+        this.clearHash('join/');
+    }
+
+    // --- playlist links --------------------------------------------------------
+
+    /** Link to the active playlist, or null when it cannot be opened by others (local library or not signed in). */
+    public shareLink(playlistId: string): string | null {
+        const libraryId = this.library.session()?.libraryId;
+        if (!(libraryId && this.auth.user())) {
+            return null;
         }
+        return playlistLink(location.origin, basePath(), {libraryId, playlistId});
+    }
+
+    /** Opens a shared playlist: signs in if needed, switches to its library and selects it. */
+    public beginPlaylistLink(ref: PlaylistRef): void {
+        sessionStorage.setItem(PlaylistLinkKey, playlistLink('', '/', ref));
+        this.clearHash('playlist/');
+        this.playlistOpen.set({ref, phase: 'loading'});
+    }
+
+    public closePlaylistLink(): void {
+        sessionStorage.removeItem(PlaylistLinkKey);
+        this.playlistOpen.set(null);
+        this.clearHash('playlist/');
+    }
+
+    private failPlaylistLink(state: PlaylistLinkState, message: string): void {
+        sessionStorage.removeItem(PlaylistLinkKey);
+        this.playlistOpen.set({ref: state.ref, phase: 'error', message});
+    }
+
+    private advancePlaylistLink(): void {
+        const state = this.playlistOpen();
+        if (!state || state.phase === 'error' || !this.auth.resolved()) {
+            return;
+        }
+        if (!this.auth.user()) {
+            if (state.phase !== 'needs-signin') {
+                this.playlistOpen.set({ref: state.ref, phase: 'needs-signin'});
+            }
+            return;
+        }
+        if (state.phase === 'needs-signin') {
+            this.playlistOpen.set({ref: state.ref, phase: 'loading'});
+        }
+        if (!this.membershipsReady()) {
+            return;
+        }
+        const {libraryId, playlistId} = state.ref;
+        if (!this.memberships().some((m) => m.libraryId === libraryId)) {
+            return this.failPlaylistLink(state, t('playlistLinkNoAccess'));
+        }
+        if (this.activeId() !== libraryId) {
+            this.switchTo(libraryId);
+        }
+        const session = this.library.session();
+        if (session?.libraryId !== libraryId || !session.loaded() || !session.playlistsLoaded()) {
+            return;
+        }
+        if (!session.playlists().some((p) => p.id === playlistId)) {
+            return this.failPlaylistLink(state, t('playlistLinkMissing'));
+        }
+        this.library.query.set('');
+        this.library.activePlaylistId.set(playlistId);
+        if (session.following() && session.activeLeader() && !session.isLeader()) {
+            session.setFollowing(false);
+        }
+        this.closePlaylistLink();
     }
 
     /** Moves the join flow forward depending on the sign-in state. */
@@ -254,6 +366,7 @@ export class Sharing {
 
     private watchMemberships(uid: string): void {
         this.membershipsLoaded = false;
+        this.membershipsReady.set(false);
         this.getStore().then(
             (store) => {
                 if (this.activeUid !== uid) {
@@ -264,6 +377,7 @@ export class Sharing {
                         uid,
                         (list) => {
                             this.membershipsLoaded = true;
+                            this.membershipsReady.set(true);
                             this.memberships.set(list);
                             this.watchNames(store, list);
                             this.refreshLibraries();

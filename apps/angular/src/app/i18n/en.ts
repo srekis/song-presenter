@@ -48,6 +48,8 @@ export const en: Messages = {
     select: 'Select',
     doneSelecting: 'Done',
     selectAllVisible: 'Select all',
+    editPlaylist: 'Edit playlist',
+    addSelectedToPlaylist: 'Add selected to playlist…',
     selectedN: 'Selected: {n}',
     exportZip: 'Export ZIP',
     print: 'Print',
@@ -149,6 +151,17 @@ export const en: Messages = {
     inviteLoadFailed: 'The invite could not be loaded. Check your internet connection.',
     operationFailed: 'The operation failed. Check your internet connection.',
     actionForbidden: 'You do not have permission for this action.',
+
+    // Playlist links
+    sharePlaylist: 'Share playlist (copies a link)',
+    sharePlaylistUnavailable:
+        'Only a playlist in a shared library can be shared, and only when signed in; a local playlist exists only on this device.',
+    playlistLinkCopied: 'Playlist link copied.',
+    playlistLinkTitle: 'Playlist link',
+    playlistLinkSignIn: 'Sign in with Google first to open the playlist.',
+    playlistLinkInvalid: 'The playlist link is not valid.',
+    playlistLinkNoAccess: 'You cannot open this playlist: you are not a member of its shared library, or the library is unavailable.',
+    playlistLinkMissing: 'The playlist no longer exists or was deleted.',
 
     // Sharing dialog
     sharingTitle: 'Library sharing',

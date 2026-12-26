@@ -90,6 +90,8 @@ export class SharedSession {
     public readonly uid: string;
     public readonly name: WritableSignal<string>;
     public readonly loaded = signal(false);
+    /** The first playlists snapshot has arrived. */
+    public readonly playlistsLoaded = signal(false);
     public readonly fromCache = signal(false);
     public readonly members = signal<Array<RemoteMember>>([]);
     public readonly conflict = signal<ConflictState | null>(null);
@@ -167,7 +169,14 @@ export class SharedSession {
         this.stops.push(
             store.watchLibrary(libraryId, (n) => n && this.name.set(n), onError),
             store.watchMembers(libraryId, (m) => this.members.set(m), onError),
-            store.watchPlaylists(libraryId, (p) => this.remotePlaylists.set(p), onError),
+            store.watchPlaylists(
+                libraryId,
+                (p) => {
+                    this.remotePlaylists.set(p);
+                    this.playlistsLoaded.set(true);
+                },
+                onError,
+            ),
             store.watchSongs(
                 libraryId,
                 (songs, fromCache) => {

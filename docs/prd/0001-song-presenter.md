@@ -34,7 +34,7 @@ TRALALA TRALALA
 
 ## Features
 1. Song list (library) of `.spt` files.
-2. Playlists: create and manage playlists of songs.
+2. Playlists: create and manage playlists of songs. An existing playlist can be edited (rename, tick/untick songs from the whole library; new songs are appended, manual order kept), and songs selected in selection mode can be bulk-added to a playlist (duplicates skipped).
 3. Presentation of the selected song (lyrics with chords).
 4. Editing of the selected song.
 5. Shared library for a closed group: invited members edit any song and see changes immediately, with history and offline support (Firebase Firestore, see ADR 0004; supersedes ADR 0002).
@@ -52,4 +52,5 @@ iOS, Android, Windows, Linux, delivered as an installable PWA (see ADR 0001).
 - Further `.spt` directives (key, capo, tempo, links such as a YouTube URL), rendering of repeat markers.
 - Sharing: see ADR 0004 (Firestore, closed group by invitation).
 - Playlists are shared within the library (Firestore) and stored locally in IndexedDB when not signed in.
+- Playlist links: a button next to the playlist tools copies `<origin><base>#/playlist/<libraryId>/<playlistId>`. The link carries identifiers only and works for members of that shared library: signed-out users are asked to sign in first (the link survives the sign-in redirect), non-members and missing/deleted playlists get an error message, and the app then selects the playlist and clears the search. Local playlists cannot be shared (button disabled with an explanation).
 - Presentation features (transposition, font size, auto-scroll, fullscreen).

@@ -31,3 +31,29 @@
   </div>
 </div>
 }
+@if (sharing.playlistOpen(); as link) {
+<div class="modal-backdrop">
+  <div class="modal" role="dialog" aria-modal="true" [attr.aria-label]="t('playlistLinkTitle')">
+    <h2>{{ t('playlistLinkTitle') }}</h2>
+    @switch (link.phase) { @case ('needs-signin') {
+    <p>{{ t('playlistLinkSignIn') }}</p>
+    @if (auth.error(); as message) {
+    <p class="error" role="alert">{{ message }}</p>
+    }
+    <div class="actions">
+      <button type="button" class="primary" (click)="auth.signIn()" [disabled]="auth.busy()">
+        {{ t('signInGoogle') }}
+      </button>
+      <button type="button" (click)="sharing.closePlaylistLink()">{{ t('cancel') }}</button>
+    </div>
+    } @case ('error') {
+    <p class="error" role="alert">{{ link.message }}</p>
+    <div class="actions">
+      <button type="button" (click)="sharing.closePlaylistLink()">{{ t('close') }}</button>
+    </div>
+    } @default {
+    <p class="muted" role="status">{{ t('loading') }}</p>
+    } }
+  </div>
+</div>
+}

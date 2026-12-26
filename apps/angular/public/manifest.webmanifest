@@ -6,6 +6,8 @@
   "display_override": ["fullscreen", "standalone"],
   "start_url": "./",
   "scope": "./",
+  "handle_links": "preferred",
+  "launch_handler": { "client_mode": "navigate-existing" },
   "background_color": "#1e3a8a",
   "theme_color": "#1e3a8a",
   "icons": [

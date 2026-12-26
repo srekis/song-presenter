@@ -42,6 +42,16 @@
     <button type="button" [disabled]="selectedCount() === 0 || busy()" (click)="printSelected()" [title]="t('print')" [attr.aria-label]="t('print')">
       <app-icon name="print" />
     </button>
+    <select
+      [disabled]="selectedCount() === 0 || busy() || playlistChoices().length === 0"
+      [attr.aria-label]="t('addSelectedToPlaylist')"
+      (change)="addSelectedToPlaylist($event)"
+    >
+      <option value="">{{ t('addSelectedToPlaylist') }}</option>
+      @for (playlist of playlistChoices(); track playlist.id) {
+      <option [value]="playlist.id">{{ playlist.name }}</option>
+      }
+    </select>
   </div>
   @if (busy()) {
   <p class="busy" role="status">
@@ -83,6 +93,23 @@
     </button>
     <button
       type="button"
+      (click)="editingPlaylist.set(true)"
+      [title]="t('editPlaylist')"
+      [attr.aria-label]="t('editPlaylist')"
+    >
+      <app-icon name="playlistEdit" />
+    </button>
+    <button
+      type="button"
+      (click)="sharePlaylist()"
+      [disabled]="!shareLink()"
+      [title]="shareLink() ? t('sharePlaylist') : t('sharePlaylistUnavailable')"
+      [attr.aria-label]="shareLink() ? t('sharePlaylist') : t('sharePlaylistUnavailable')"
+    >
+      <app-icon name="link" />
+    </button>
+    <button
+      type="button"
       class="danger"
       (click)="deletePlaylist()"
       [title]="t('deletePlaylist')"
@@ -92,6 +119,9 @@
     </button>
     }
   </div>
+  @if (shareMessage(); as message) {
+  <p class="muted" role="status">{{ message }}</p>
+  }
 </div>
 <ul class="songs">
   @for (song of library.visible(); track song.id; let first = $first; let last = $last) {
@@ -138,4 +168,7 @@
 <footer class="version" [title]="build.builtAt">{{ t('appVersion') }} {{ build.version }} · {{ build.commit }}</footer>
 @if (creatingPlaylist()) {
 <app-playlist-dialog (closed)="creatingPlaylist.set(false)" />
+}
+@if (editingPlaylist() && library.activePlaylist(); as playlist) {
+<app-playlist-dialog [playlistId]="playlist.id" (closed)="editingPlaylist.set(false)" />
 }

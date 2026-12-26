@@ -49,6 +49,8 @@ export const cs = {
     select: 'Vybrat',
     doneSelecting: 'Hotovo',
     selectAllVisible: 'Vybrat vše',
+    editPlaylist: 'Upravit playlist',
+    addSelectedToPlaylist: 'Přidat vybrané do playlistu…',
     selectedN: 'Vybráno: {n}',
     exportZip: 'Exportovat ZIP',
     print: 'Tisk',
@@ -150,6 +152,16 @@ export const cs = {
     inviteLoadFailed: 'Pozvánku se nepodařilo načíst. Zkontrolujte připojení k internetu.',
     operationFailed: 'Operace se nezdařila. Zkontrolujte připojení k internetu.',
     actionForbidden: 'Na tuto akci nemáte oprávnění.',
+
+    // Playlist links
+    sharePlaylist: 'Sdílet playlist (zkopíruje odkaz)',
+    sharePlaylistUnavailable: 'Sdílet lze jen playlist ve sdílené knihovně po přihlášení; místní playlist existuje jen v tomto zařízení.',
+    playlistLinkCopied: 'Odkaz na playlist je zkopírován.',
+    playlistLinkTitle: 'Odkaz na playlist',
+    playlistLinkSignIn: 'Pro otevření playlistu se nejprve přihlaste přes Google.',
+    playlistLinkInvalid: 'Odkaz na playlist je neplatný.',
+    playlistLinkNoAccess: 'K tomuto playlistu nemáte přístup: nejste členem jeho sdílené knihovny nebo knihovna není dostupná.',
+    playlistLinkMissing: 'Playlist už neexistuje nebo byl smazán.',
 
     // Sharing dialog
     sharingTitle: 'Sdílení knihovny',
