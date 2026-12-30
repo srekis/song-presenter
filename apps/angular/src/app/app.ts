@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy, Component, effect, inject, signal, untracked} from '@angular/core';
+import {ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked} from '@angular/core';
 import {AppUpdate} from './app-update';
 import {AuthService} from './auth';
 import {ConflictDialog} from './conflict-dialog';
@@ -11,7 +11,7 @@ import {Sharing} from './sharing';
 import {SharingDialog} from './sharing-dialog';
 import {Sidebar} from './sidebar';
 import {SongEditor} from './song-editor';
-import {exportFileName} from './song-utils';
+import {exportFileName, visibleSongs} from './song-utils';
 import {SongView} from './song-view';
 import {ThemePreference} from './theme-preference';
 
@@ -37,6 +37,34 @@ export class App {
     protected readonly dragging = signal(false);
     /** Files waiting in the import dialog. */
     protected readonly importing = signal<Array<File> | null>(null);
+
+    /** Quick search over the whole library (ignores the active playlist). */
+    protected readonly globalQuery = signal('');
+    protected readonly globalResults = computed(() => {
+        const q = this.globalQuery().trim();
+        if (!q) {
+            return [];
+        }
+        return visibleSongs(this.library.songs(), undefined, q).slice(0, 20);
+    });
+
+    protected pickGlobal(id: string): void {
+        // Clear playlist filter so the picked song is not hidden by the current playlist.
+        this.library.activePlaylistId.set(null);
+        this.library.query.set('');
+        this.library.select(id);
+        this.globalQuery.set('');
+        this.pickedSong();
+    }
+
+    /** Enter in the quick search opens the top match. */
+    protected pickFirstGlobal(event: Event): void {
+        const first = this.globalResults()[0];
+        if (first) {
+            event.preventDefault();
+            this.pickGlobal(first.id);
+        }
+    }
 
     public constructor() {
         inject(ThemePreference);

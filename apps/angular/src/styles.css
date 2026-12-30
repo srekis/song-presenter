@@ -51,11 +51,17 @@ select,
 input[type="text"],
 input[type="search"] {
     font: inherit;
+    line-height: 1.2;
     color: inherit;
     background: var(--bg);
     border: 1px solid var(--border);
     border-radius: 6px;
     padding: 0.4rem 0.7rem;
+    min-height: 2.25rem;
+}
+input[type="search"] {
+    appearance: none;
+    -webkit-appearance: none;
 }
 button,
 .button {

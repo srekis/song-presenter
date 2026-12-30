@@ -8,7 +8,36 @@
   >
     ☰
   </button>
-  <strong>Song Presenter</strong>
+  <strong class="brand">Song Presenter</strong>
+  <div class="global-search">
+    <input
+      type="search"
+      class="global-search-input"
+      [placeholder]="t('searchPlaceholder')"
+      [attr.aria-label]="t('searchSong')"
+      [value]="globalQuery()"
+      (input)="globalQuery.set($any($event.target).value)"
+      (keydown.escape)="globalQuery.set('')"
+      (keydown.enter)="pickFirstGlobal($event)"
+      autocomplete="off"
+    />
+    @if (globalQuery().trim()) {
+    <ul class="global-results">
+      @for (song of globalResults(); track song.id) {
+      <li>
+        <button type="button" (click)="pickGlobal(song.id)">
+          <span class="gr-title">{{ song.title }}</span>
+          @if (song.subtitle) {
+          <small class="gr-sub">{{ song.subtitle }}</small>
+          }
+        </button>
+      </li>
+      } @empty {
+      <li class="gr-empty">{{ t('noSongs') }}</li>
+      }
+    </ul>
+    }
+  </div>
 </header>
 <app-sidebar
   class="sidebar"

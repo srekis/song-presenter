@@ -33,7 +33,20 @@ pnpm test
 pnpm build
 ```
 
-## Deployment
+## Release / deploy
+
+`scripts/release.sh` (also `make release`) releases the current work:
+
+```sh
+./scripts/release.sh "Commit message"
+# or
+make release
+```
+
+- **On a feature branch**: updates local `main` from `origin/main`, commits everything on the current branch, pushes the branch, merges `main` into it, runs lint + tests, then squash-merges the branch into a single commit on `main`, deletes the branch (local + remote) and pushes `main`.
+- **On `main`**: runs lint + tests and pushes `main`.
+
+The push to `main` triggers the GitHub deploy workflow. The squash step means the feature-branch work lands on `main` as one commit (the message argument, default `Release`).
 
 Every push to `main` runs `.github/workflows/deploy.yml`: lint, test, build with `BASE_PATH=/`, deploy to Firebase Hosting (secret `FIREBASE_SERVICE_ACCOUNT`, a service account with the *Firebase Hosting Admin* role), then publish a redirect page (`.github/pages-redirect/`) to the legacy GitHub Pages origin, which forwards to Hosting keeping the `#` hash (invite links) and removes the old service worker. Pull requests run `ci.yml` (no deploy). Manual deploy: `pnpm deploy:hosting` after `firebase login`.
 

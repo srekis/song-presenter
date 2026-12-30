@@ -15,6 +15,7 @@
 }
 .tools-toggle,
 .edit-quick,
+.transpose-quick,
 .backdrop {
     display: none;
 }
@@ -98,8 +99,22 @@ button.live-stop {
         display: inline-flex;
         position: fixed;
         top: 0.4rem;
+        right: 10.5rem;
+        z-index: 1;
+    }
+    .transpose-quick {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25rem;
+        position: fixed;
+        top: 0.4rem;
         right: 3.75rem;
         z-index: 1;
+    }
+    .transpose-quick .semitones {
+        min-width: 1.5rem;
+        text-align: center;
+        font-variant-numeric: tabular-nums;
     }
     .edit-desktop {
         display: none;
@@ -141,6 +156,7 @@ button.live-stop {
 @media print {
     .tools-toggle,
     .edit-quick,
+    .transpose-quick,
     .backdrop {
         /* biome-ignore lint/complexity/noImportantStyles: the exported page must override the on-screen layout */
         display: none !important;

@@ -7,6 +7,12 @@
 >
   <app-icon name="edit" />
 </button>
+<!-- biome-ignore lint/a11y/useSemanticElements: icon button group, not a form fieldset -->
+<span class="transpose-quick" role="group" [attr.aria-label]="t('transpose')">
+  <button type="button" (click)="transpose(-1)" [attr.aria-label]="t('transposeDown')">♭</button>
+  <output class="semitones">{{ transposeLabel() }}</output>
+  <button type="button" (click)="transpose(1)" [attr.aria-label]="t('transposeUp')">♯</button>
+</span>
 <button
   type="button"
   class="tools-toggle"
