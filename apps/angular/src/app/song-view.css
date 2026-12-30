@@ -93,7 +93,7 @@ button.live-stop {
     color: #c62828;
 }
 
-@media (max-width: 700px) {
+@media (max-width: 700px), (hover: none) and (pointer: coarse) {
     .edit-quick {
         display: inline-flex;
         position: fixed;
