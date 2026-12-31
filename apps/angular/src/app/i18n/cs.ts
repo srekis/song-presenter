@@ -92,6 +92,7 @@ export const cs = {
     transposeDown: 'Transponovat dolů',
     transposeUp: 'Transponovat nahoru',
     resetTranspose: 'Reset transpozice',
+    applyTranspose: 'Zapsat transpozici do písně',
     fullscreen: 'Celá obrazovka',
     keepAwake: 'Nezhasínat',
     history: 'Historie',

@@ -91,6 +91,7 @@ export const en: Messages = {
     transposeDown: 'Transpose down',
     transposeUp: 'Transpose up',
     resetTranspose: 'Reset transposition',
+    applyTranspose: 'Apply transposition to song',
     fullscreen: 'Full screen',
     keepAwake: 'Keep screen on',
     history: 'History',

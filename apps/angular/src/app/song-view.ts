@@ -13,7 +13,7 @@ import {
     signal,
     viewChild,
 } from '@angular/core';
-import {type FitResult, fitToPage, parseSpt, transposeSong} from '@song-presenter/core';
+import {type FitResult, fitToPage, parseSpt, serializeSpt, transposeSong} from '@song-presenter/core';
 import {
     FitEnvironmentToken,
     FitPreference,
@@ -161,6 +161,17 @@ export class SongView {
     protected restoreRevision(source: string): void {
         this.historyOpen.set(false);
         this.library.saveSong(this.song().id, source);
+    }
+
+    /** Writes the currently transposed chords into the song source and resets transposition. */
+    protected applyTranspose(): void {
+        const n = this.semitones();
+        if (n === 0) {
+            return;
+        }
+        const source = serializeSpt(transposeSong(parseSpt(this.song().source, this.song().title), n));
+        this.library.saveSong(this.song().id, source);
+        this.semitones.set(0);
     }
 
     /** All playlists; those that already contain the song are flagged so they show as ticked and disabled. */

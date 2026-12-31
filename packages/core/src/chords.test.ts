@@ -60,6 +60,13 @@ describe('transposeChord', () => {
     it('returns a chord with an invalid bass unchanged', () => {
         expect(transposeChord('D/x', 2)).toBe('D/x');
     });
+
+    it('transposes Czech/German H notation (H = B natural, B = Bb)', () => {
+        expect(transposeChord('Hm', 2)).toBe('C#m');
+        expect(transposeChord('H', 1)).toBe('C');
+        expect(transposeChord('H7', -1)).toBe('B7');
+        expect(transposeChord('F#m', -2)).toBe('Em');
+    });
 });
 
 describe('transposeSong', () => {
@@ -96,5 +103,12 @@ describe('transposeSong', () => {
         expect(transposeSong(parseSpt('[E]x'), -1).lines[0]).toEqual(lyrics({chord: 'Eb', text: 'x'}));
         expect(transposeSong(parseSpt('[Bb]x'), 4).lines[0]).toEqual(lyrics({chord: 'D', text: 'x'}));
         expect(transposeSong(parseSpt('[Bb][C]x'), 1).lines[0]).toEqual(lyrics({chord: 'B', text: ''}, {chord: 'Db', text: 'x'}));
+    });
+
+    it('keeps Czech H/B notation across a whole song', () => {
+        const song = parseSpt('{title: T}\n[G]a [Hm]b [Em]c [C]d');
+        expect(transposeSong(song, 2).lines).toEqual([
+            lyrics({chord: 'A', text: 'a '}, {chord: 'C#m', text: 'b '}, {chord: 'F#m', text: 'c '}, {chord: 'D', text: 'd'}),
+        ]);
     });
 });
