@@ -97,6 +97,8 @@ button.live-stop {
 @media (max-width: 700px), (hover: none) and (pointer: coarse) {
     .edit-quick {
         display: inline-flex;
+        align-items: center;
+        justify-content: center;
         position: fixed;
         top: 0.4rem;
         right: 13.5rem;
@@ -121,6 +123,8 @@ button.live-stop {
     }
     .tools-toggle {
         display: inline-flex;
+        align-items: center;
+        justify-content: center;
         position: fixed;
         top: 0.4rem;
         right: 0.75rem;
