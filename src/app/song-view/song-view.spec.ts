@@ -7,6 +7,9 @@ import {Library} from '../library';
 import {MemoryStorage} from '../memory-storage';
 import type {SongEntry} from '../models';
 import {Screen} from '../screen';
+import {DraftStore} from '../shared/drafts';
+import {FakeSharedStore} from '../shared/fake-store';
+import {SharedSession} from '../shared/shared-session';
 import {SongStorage} from '../storage';
 import {SongView} from './song-view';
 
@@ -204,6 +207,61 @@ describe('SongView help dialog', () => {
             expect(el.querySelector('[role="dialog"]')).toBeNull();
         } finally {
             setLanguage('cs');
+        }
+    });
+
+    it('shows one Follow button per active leader even when a legacy main document duplicates a leader', async () => {
+        const {fixture, el} = await mount(song('1', '[C]x'));
+        const store = new FakeSharedStore();
+        const write = (id: string, leaderUid: string, leaderName: string, updatedAt: number) =>
+            store.commit([
+                {
+                    type: 'set',
+                    path: `libraries/L1/sessions/${id}`,
+                    data: {
+                        leaderUid,
+                        leaderName,
+                        songId: null,
+                        playlistId: null,
+                        transpose: 0,
+                        updatedAt: {$timestamp: updatedAt},
+                        active: true,
+                    },
+                },
+            ]);
+        await write('main', 'other', 'Ona', 900);
+        await write('other', 'other', 'Ona', 1000);
+        await write('third', 'third', 'Karel', 1100);
+        const session = new SharedSession({
+            store,
+            libraryId: 'L1',
+            initialName: 'Kapela',
+            uid: 'me',
+            displayName: 'Já',
+            drafts: new DraftStore(localStorage),
+            newId: () => 'id',
+            location: () => ({origin: 'https://x.test', base: '/'}),
+        });
+        session.start();
+        session.following.set(false);
+        TestBed.inject(Library).useSession(session);
+        await fixture.whenStable();
+        try {
+            setLanguage('en');
+            await fixture.whenStable();
+            const followButtons = () =>
+                [...el.querySelectorAll('button')]
+                    .map((b) => b.textContent?.trim() ?? '')
+                    .filter((text) => text.startsWith('Follow:') || text.startsWith('Following:'));
+            expect(followButtons()).toEqual(['Follow: Ona', 'Follow: Karel']);
+
+            // A legacy document arriving later is ignored by the client as well.
+            await write('main2', 'third', 'Karel', 1200);
+            await fixture.whenStable();
+            expect(followButtons()).toEqual(['Follow: Ona', 'Follow: Karel']);
+        } finally {
+            setLanguage('cs');
+            session.stop();
         }
     });
 });

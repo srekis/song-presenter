@@ -105,6 +105,8 @@ export class SharedSession {
     private readonly editing = signal<{songId: string; base: number; draft: string} | null>(null);
     private readonly stops: Array<Unsubscribe> = [];
     private recoveryStarted = false;
+    private cleanupStarted = false;
+    private hasStartedLeading = false;
     private stopped = false;
 
     // --- live presentation session -------------------------------------------
@@ -140,8 +142,21 @@ export class SharedSession {
     public readonly role = computed<Role | null>(() => this.members().find((m) => m.uid === this.uid)?.role ?? null);
     public readonly isOwner = computed(() => this.role() === 'owner');
     public readonly isLeader = computed(() => this.leading());
-    /** Active leaders (including self when presenting). */
-    public readonly activeLeaders = computed(() => this.liveSessions().filter((s) => s.active && s.leaderUid));
+    /** Active leaders, one per leader uid (including self when presenting). Legacy `main` and duplicate docs are ignored. */
+    public readonly activeLeaders = computed(() => {
+        const byLeader = new Map<string, RemoteSession>();
+        for (const s of this.liveSessions()) {
+            // ADR 0007: session document id equals the leader uid; ignore legacy `main` and malformed docs.
+            if (!(s.active && s.leaderUid) || s.id !== s.leaderUid) {
+                continue;
+            }
+            const previous = byLeader.get(s.leaderUid);
+            if (!previous || (s.updatedAtMs ?? 0) > (previous.updatedAtMs ?? 0)) {
+                byLeader.set(s.leaderUid, s);
+            }
+        }
+        return [...byLeader.values()];
+    });
     /** The leader currently followed (or the only/first active leader, preferring others over self). */
     public readonly activeLeader = computed<RemoteSession | null>(() => {
         const leaders = this.activeLeaders();
@@ -211,8 +226,12 @@ export class SharedSession {
                         return;
                     }
                     this.liveSessions.set(sessions);
-                    const mine = sessions.find((s) => s.leaderUid === this.uid && s.active);
+                    const mine = sessions.find((s) => s.id === this.uid && s.leaderUid === this.uid && s.active);
                     this.leading.set(!!mine);
+                    if (!this.cleanupStarted) {
+                        this.cleanupStarted = true;
+                        this.clearStaleSessions(sessions).catch(() => undefined);
+                    }
                 },
                 onError,
             ),
@@ -229,6 +248,7 @@ export class SharedSession {
     // --- live session --------------------------------------------------------
 
     public beginLeading(songId: string | null, playlistId: string | null, transpose: number): void {
+        this.hasStartedLeading = true;
         this.leading.set(true);
         this.following.set(false);
         this.liveTranspose.set(transpose);
@@ -260,8 +280,22 @@ export class SharedSession {
     }
 
     public stopLeading(): void {
+        this.hasStartedLeading = false;
         this.leading.set(false);
         this.fire(() => planStopSession({libraryId: this.libraryId, sessionId: this.uid}));
+    }
+
+    /**
+     * Best-effort startup cleanup: deactivates invalid legacy session documents (`main`, id != leaderUid)
+     * and the user's own leftover session from a previous run. Valid active sessions of other members
+     * are left alone so a newly opened device can still join an ongoing presentation. Rules only let a
+     * user stop their own session or, for the owner, an abandoned one; denied writes are ignored.
+     */
+    private async clearStaleSessions(sessions: Array<RemoteSession>): Promise<void> {
+        const stale = sessions.filter((s) => s.active && (s.id !== s.leaderUid || (s.leaderUid === this.uid && !this.hasStartedLeading)));
+        await Promise.all(
+            stale.map((s) => this.deps.store.commit(planStopSession({libraryId: this.libraryId, sessionId: s.id})).catch(() => undefined)),
+        );
     }
 
     public setFollowing(value: boolean): void {

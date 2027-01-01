@@ -25,13 +25,14 @@ class MapStorage implements KeyValueStorage {
 }
 
 let counter = 0;
-function setup() {
+function setup(prepare?: (store: FakeSharedStore) => void) {
     const store = new FakeSharedStore();
     const storage = new MapStorage();
     const drafts = new DraftStore(storage);
     store.docs.set(`libraries/${Lib}`, {name: 'Kapela'});
     store.docs.set(`libraries/${Lib}/members/me`, {role: 'owner', displayName: 'Já'});
     store.docs.set(`libraries/${Lib}/members/other`, {role: 'editor', displayName: 'Ona'});
+    prepare?.(store);
     const make = (uid = 'me') => {
         const session = new SharedSession({
             store,
@@ -197,6 +198,78 @@ describe('SharedSession live session', () => {
         await flush();
         expect(follower.activeLeaders().map((x) => x.leaderUid)).toEqual(['me']);
         expect(follower.activeLeader()?.leaderUid).toBe('me');
+    });
+
+    const sessionDoc = (leaderUid: string, leaderName: string, updatedAt: number) => ({
+        leaderUid,
+        leaderName,
+        songId: null,
+        playlistId: null,
+        transpose: 0,
+        updatedAt,
+        active: true,
+    });
+
+    /** Updates session documents and notifies watchers without triggering startup cleanup again. */
+    const setSessions = (store: FakeSharedStore, docs: Array<[string, Record<string, unknown>]>) => {
+        for (const [id, data] of docs) {
+            store.docs.set(`libraries/${Lib}/sessions/${id}`, data);
+        }
+        return store.commit([]);
+    };
+
+    it('shows one leader per user when a legacy main document duplicates an active leader', async () => {
+        const s = setup();
+        const follower = s.make('third');
+        await flush();
+        await setSessions(s.store, [
+            ['main', sessionDoc('other', 'Ona', 900)],
+            ['other', sessionDoc('other', 'Ona', 1000)],
+            ['third', sessionDoc('third', 'Karel', 1100)],
+        ]);
+        await flush();
+
+        expect(follower.activeLeaders().map((x) => [x.id, x.leaderUid])).toEqual([
+            ['other', 'other'],
+            ['third', 'third'],
+        ]);
+        expect(s.session.activeLeaders().map((x) => x.leaderUid)).toEqual(['other', 'third']);
+        // A legacy main document never makes its leader believe they are still presenting.
+        expect(s.session.isLeader()).toBe(false);
+    });
+
+    it('clears legacy and own leftover sessions on startup while keeping other active leaders', async () => {
+        const s = setup((store) => {
+            store.docs.set(`libraries/${Lib}/sessions/main`, sessionDoc('me', 'Já', 900));
+            store.docs.set(`libraries/${Lib}/sessions/me`, sessionDoc('me', 'Já', 1000));
+            store.docs.set(`libraries/${Lib}/sessions/other`, sessionDoc('other', 'Ona', 1100));
+        });
+        const follower = s.make('third');
+        await flush();
+
+        expect(s.store.docs.get(`libraries/${Lib}/sessions/main`)).toMatchObject({active: false});
+        expect(s.store.docs.get(`libraries/${Lib}/sessions/me`)).toMatchObject({active: false});
+        expect(s.store.docs.get(`libraries/${Lib}/sessions/other`)).toMatchObject({active: true});
+        expect(follower.activeLeaders().map((x) => [x.id, x.leaderUid])).toEqual([['other', 'other']]);
+        expect(s.session.activeLeaders().map((x) => x.leaderUid)).toEqual(['other']);
+        expect(s.session.isLeader()).toBe(false);
+        expect(follower.error()).toBeNull();
+    });
+
+    it('ignores denied startup cleanup writes while still deactivating allowed sessions', async () => {
+        const s = setup();
+        await setSessions(s.store, [
+            ['main', sessionDoc('other', 'Ona', 900)],
+            ['me', sessionDoc('me', 'Já', 1000)],
+        ]);
+        s.store.rejectNext = {code: 'permission-denied'};
+        const restarting = s.make();
+        await flush();
+
+        expect(restarting.error()).toBeNull();
+        expect(restarting.activeLeaders()).toEqual([]);
+        const inactive = ['main', 'me'].filter((id) => s.store.docs.get(`libraries/${Lib}/sessions/${id}`)?.['active'] === false);
+        expect(inactive).toHaveLength(1);
     });
 });
 

@@ -396,8 +396,9 @@ TRALALA TRALALA
         <li>The leader sees <strong>Presenting</strong> and can <strong>Stop presenting</strong>.</li>
         <li>The leader publishes the current <strong>song, playlist and transposition</strong>; followers' views switch automatically (and any editor mode is closed).</li>
         <li>Manually selecting a song from the list stops following.</li>
+        <li>On app startup, invalid legacy sessions (including the old <code>main</code> document) and your own leftover session from a previous run are cleared; other members' active presentations remain intact.</li>
       </ul>
-      <p class="note">Architecture decision: <a href="adr/0005-live-session.md">ADR 0005</a>.</p>
+      <p class="note">Architecture decisions: <a href="adr/0005-live-session.md">ADR 0005</a>, <a href="adr/0007-multi-leader-live-session.md">ADR 0007</a>, <a href="adr/0008-startup-session-cleanup.md">ADR 0008</a>.</p>
     </section>
 
     <section id="export">
