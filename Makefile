@@ -6,7 +6,7 @@ install:
 
 # Spustí aplikaci lokálně přes Angular dev server (pouze lokální prostředí).
 up:
-	pnpm --filter @song-presenter/angular dev
+	pnpm dev
 
 # Release: lint + testy + push na main (spustí GitHub deploy workflow).
 release:

@@ -16,7 +16,7 @@
             "!**/.claude",
             "!docs",
             "!pnpm-lock.yaml",
-            "!apps/angular/public",
+            "!public",
             "!**/*-debug.log",
             "!**/.firebase"
         ]

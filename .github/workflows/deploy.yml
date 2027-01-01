@@ -34,14 +34,14 @@ jobs:
             - run: pnpm lint
             - run: pnpm test
             - id: info
-              run: node apps/angular/scripts/write-build-info.mjs
-            - run: pnpm --filter @song-presenter/angular build
+              run: node scripts/write-build-info.mjs
+            - run: pnpm build
               env:
                   BASE_PATH: /
             - uses: actions/upload-artifact@v4
               with:
                   name: hosting
-                  path: apps/angular/dist/angular/browser
+                  path: dist/song-presenter/browser
 
     hosting:
         needs: build
@@ -54,7 +54,7 @@ jobs:
             - uses: actions/download-artifact@v4
               with:
                   name: hosting
-                  path: apps/angular/dist/angular/browser
+                  path: dist/song-presenter/browser
             - uses: FirebaseExtended/action-hosting-deploy@v0
               with:
                   firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}

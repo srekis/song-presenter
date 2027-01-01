@@ -4,8 +4,8 @@
 import {assertFails, assertSucceeds, type RulesTestEnvironment} from '@firebase/rules-unit-testing';
 import {doc, type Firestore, getDoc, serverTimestamp, Timestamp, writeBatch} from 'firebase/firestore';
 import {afterAll, beforeAll, beforeEach, describe, it} from 'vitest';
-import {UploadChunk} from '../../../apps/angular/src/app/shared/chunk';
-import {buildBatch} from '../../../apps/angular/src/app/shared/write-mapping';
+import {UploadChunk} from '../../../src/app/shared/chunk';
+import {buildBatch} from '../../../src/app/shared/write-mapping';
 import {
     planCreateInvite,
     planCreateLibrary,
@@ -18,7 +18,7 @@ import {
     planUpdateSong,
     planUpload,
     type WriteOp,
-} from '../../../apps/angular/src/app/shared/write-plans';
+} from '../../../src/app/shared/write-plans';
 import {createEnv, Editor, ExpiredInvite, Lib, Owner, Playlist, Song, Stranger, seed, ValidInvite} from './helpers';
 
 let env: RulesTestEnvironment;

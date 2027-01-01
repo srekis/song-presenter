@@ -1,0 +1,10 @@
+.pick-list {
+    max-height: 40dvh;
+    overflow: auto;
+}
+.pick-list label {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    cursor: pointer;
+}

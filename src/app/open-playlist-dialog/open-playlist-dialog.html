@@ -1,0 +1,21 @@
+        <div class="modal-backdrop" (click)="backdropClick($event)">
+            <form class="modal" role="dialog" aria-modal="true" [attr.aria-label]="t('openPlaylistLink')" (submit)="open($event)">
+                <h2>{{ t('openPlaylistLink') }}</h2>
+                <input
+                    #linkInput
+                    type="text"
+                    [attr.aria-label]="t('playlistLinkField')"
+                    [placeholder]="t('playlistLinkField')"
+                    autocomplete="off"
+                    [value]="link()"
+                    (input)="link.set(linkInput.value); invalid.set(false)"
+                />
+                @if (invalid()) {
+                    <p class="error" role="alert">{{ t('playlistLinkInvalid') }}</p>
+                }
+                <div class="actions">
+                    <button type="submit" class="primary" [disabled]="!canOpen()">{{ t('open') }}</button>
+                    <button type="button" (click)="closed.emit()">{{ t('cancel') }}</button>
+                </div>
+            </form>
+        </div>

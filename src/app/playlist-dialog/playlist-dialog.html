@@ -1,0 +1,41 @@
+        <div class="modal-backdrop" (click)="backdropClick($event)">
+            <form class="modal" role="dialog" aria-modal="true" [attr.aria-label]="title()" (submit)="save($event)">
+                <h2>{{ title() }}</h2>
+                <input
+                    #nameInput
+                    type="text"
+                    [attr.aria-label]="t('playlistName')"
+                    [placeholder]="t('playlistName')"
+                    [maxLength]="maxName"
+                    [value]="name()"
+                    (input)="name.set(nameInput.value)"
+                />
+                <input
+                    type="search"
+                    [attr.aria-label]="t('searchPlaylistSongs')"
+                    [placeholder]="t('searchPlaceholder')"
+                    [value]="query()"
+                    (input)="query.set($any($event.target).value)"
+                />
+                <p class="muted" role="status">{{ t('selectedCount', {selected: selected().size, total: library.songs().length}) }}</p>
+                <ul class="pick-list">
+                    @for (song of results(); track song.id) {
+                        <li>
+                            <label class="grow">
+                                <input type="checkbox" [checked]="selected().has(song.id)" (change)="toggle(song.id)" />
+                                {{ song.title }}
+                                @if (song.subtitle) {
+                                    <small class="muted">{{ song.subtitle }}</small>
+                                }
+                            </label>
+                        </li>
+                    } @empty {
+                        <li class="muted">{{ t('noSongs') }}</li>
+                    }
+                </ul>
+                <div class="actions">
+                    <button type="submit" class="primary" [disabled]="!canCreate()">{{ editing() ? t('save') : t('create') }}</button>
+                    <button type="button" (click)="closed.emit()">{{ t('cancel') }}</button>
+                </div>
+            </form>
+        </div>

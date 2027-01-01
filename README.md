@@ -27,7 +27,7 @@ Requires Node 24 and pnpm (version pinned in `package.json`).
 
 ```sh
 pnpm install
-pnpm --filter @song-presenter/angular dev   # dev server
+pnpm dev   # dev server
 pnpm lint
 pnpm test
 pnpm build
@@ -50,13 +50,13 @@ The push to `main` triggers the GitHub deploy workflow. The squash step means th
 
 Every push to `main` runs `.github/workflows/deploy.yml`: lint, test, build with `BASE_PATH=/`, deploy to Firebase Hosting (secret `FIREBASE_SERVICE_ACCOUNT`, a service account with the *Firebase Hosting Admin* role), then publish a redirect page (`.github/pages-redirect/`) to the legacy GitHub Pages origin, which forwards to Hosting keeping the `#` hash (invite links) and removes the old service worker. Pull requests run `ci.yml` (no deploy). Manual deploy: `pnpm deploy:hosting` after `firebase login`.
 
-Each deploy is versioned `YYYY.MM.DD.<run number>`: `apps/angular/scripts/write-build-info.mjs` writes it (with the short commit) into `src/app/build-info.ts` before the build, the app shows it in the sidebar footer, and the `tag` job pushes the git tag `v<version>` on the deployed commit. The committed `build-info.ts` holds the `dev` placeholder.
+Each deploy is versioned `YYYY.MM.DD.<run number>`: `scripts/write-build-info.mjs` writes it (with the short commit) into `src/app/build-info.ts` before the build, the app shows it in the sidebar footer, and the `tag` job pushes the git tag `v<version>` on the deployed commit. The committed `build-info.ts` holds the `dev` placeholder.
 
 One-time setup: repository Settings -> Pages -> Source = **GitHub Actions**.
 
 ## Layout
 
-- `apps/angular` - the Angular app (PWA)
+- `src` - the Angular app (PWA)
 - `packages/core` - `.spt` parser/serializer, transposition, font fitting
 - `samples` - demo songs bundled into the app
 
@@ -70,4 +70,4 @@ Songs can be shared with a closed group through a shared library on Firebase (Fi
 - **Upload local songs**: "Sdílení" -> "Nahrát místní písně do sdílené knihovny" (exact duplicates are skipped).
 - **History and trash**: every save is a revision ("Historie" in the song view, "Obnovit" saves it as a new version). "Smazat" moves a song to the trash ("Sdílení" -> "Koš"). Concurrent edits are detected; a dialog offers keep mine / take theirs / compare.
 
-Owner setup in Firebase (already done for project `song-presenter`): Google sign-in enabled, authorized domains `song-presenter.web.app` (default) and `srekis.github.io`, Firestore created. Deploy the security rules after `firebase login` with `firebase deploy --only firestore:rules`. The web config in `apps/angular/src/environments/firebase.ts` is public by design; access is protected by the rules.
+Owner setup in Firebase (already done for project `song-presenter`): Google sign-in enabled, authorized domains `song-presenter.web.app` (default) and `srekis.github.io`, Firestore created. Deploy the security rules after `firebase login` with `firebase deploy --only firestore:rules`. The web config in `src/environments/firebase.ts` is public by design; access is protected by the rules.

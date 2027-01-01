@@ -1,0 +1,5 @@
+        <select [attr.aria-label]="t('languageLabel')" [value]="language()" (change)="change($event)">
+            @for (option of languages; track option.code) {
+                <option [value]="option.code" [selected]="option.code === language()">{{ option.label }}</option>
+            }
+        </select>

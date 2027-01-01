@@ -1,6 +1,5 @@
 packages:
     - packages/*
-    - apps/*
 # Dependency lifecycle scripts stay disabled (esbuild/lmdb etc. ship prebuilt binaries via optional deps).
 allowBuilds:
     "@firebase/util": false

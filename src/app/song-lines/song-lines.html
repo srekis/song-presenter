@@ -1,0 +1,21 @@
+    @for (section of sections(); track $index) {
+      <section class="block">
+        @if (section.heading !== null) {
+          <h3 class="section">{{ section.heading }}</h3>
+        }
+        @for (line of section.lines; track $index) {
+          <div class="line">
+            @for (segment of line; track $index) {
+              <span class="segment">
+                <span class="chord">{{ segment.chord }}</span>
+                <span class="text">@for (part of parts(segment.text); track $index) {@if (part.href) {<!-- biome-ignore lint/a11y/useValidAnchor: Angular dynamic href --><a [href]="part.href" target="_blank" rel="noopener noreferrer">{{ part.text }}</a>} @else {{{ part.text }}}}</span>
+              </span>
+            } @empty {
+              <span class="segment">
+                <span class="chord"></span><span class="text">&nbsp;</span>
+              </span>
+            }
+          </div>
+        }
+      </section>
+    }
