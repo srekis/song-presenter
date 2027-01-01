@@ -50,6 +50,8 @@ export interface RemoteInvite {
 }
 
 export interface RemoteSession {
+    /** Session document id (leader uid for per-user sessions). */
+    id: string;
     leaderUid: string;
     leaderName: string;
     songId: string | null;
@@ -81,10 +83,9 @@ export abstract class SharedStore {
         next: (playlists: Array<RemotePlaylist>) => void,
         error: (e: unknown) => void,
     ): Unsubscribe;
-    public abstract watchSession(
+    public abstract watchSessions(
         libraryId: string,
-        sessionId: string,
-        next: (session: RemoteSession | null) => void,
+        next: (sessions: Array<RemoteSession>) => void,
         error: (e: unknown) => void,
     ): Unsubscribe;
 }

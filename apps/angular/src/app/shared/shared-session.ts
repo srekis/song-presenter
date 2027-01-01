@@ -108,10 +108,12 @@ export class SharedSession {
     private stopped = false;
 
     // --- live presentation session -------------------------------------------
-    public static readonly SESSION_ID = 'main';
-    public readonly liveSession = signal<RemoteSession | null>(null);
-    /** Local preference: follow the active leader. */
+    /** Each leader publishes into their own session document (id = uid), so multiple people can present at once. */
+    public readonly liveSessions = signal<Array<RemoteSession>>([]);
+    /** Local preference: follow an active leader. */
     public readonly following = signal(true);
+    /** Which leader uid to follow when several are active (null = any/first). */
+    public readonly followedLeaderUid = signal<string | null>(null);
     public readonly leading = signal(false);
     /** Last transpose published/seen for the live session (per song). */
     public readonly liveTranspose = signal(0);
@@ -137,13 +139,24 @@ export class SharedSession {
     );
     public readonly role = computed<Role | null>(() => this.members().find((m) => m.uid === this.uid)?.role ?? null);
     public readonly isOwner = computed(() => this.role() === 'owner');
-    public readonly isLeader = computed(() => {
-        const live = this.liveSession();
-        return !!live?.active && live.leaderUid === this.uid;
-    });
-    public readonly activeLeader = computed(() => {
-        const live = this.liveSession();
-        return live?.active ? live : null;
+    public readonly isLeader = computed(() => this.leading());
+    /** Active leaders (including self when presenting). */
+    public readonly activeLeaders = computed(() => this.liveSessions().filter((s) => s.active && s.leaderUid));
+    /** The leader currently followed (or the only/first active leader, preferring others over self). */
+    public readonly activeLeader = computed<RemoteSession | null>(() => {
+        const leaders = this.activeLeaders();
+        if (leaders.length === 0) {
+            return null;
+        }
+        const wanted = this.followedLeaderUid();
+        if (wanted) {
+            const found = leaders.find((s) => s.leaderUid === wanted);
+            if (found) {
+                return found;
+            }
+        }
+        const other = leaders.find((s) => s.leaderUid !== this.uid);
+        return other ?? leaders[0] ?? null;
     });
     /** Overall indicator over all songs. */
     public readonly sync = computed<SyncState>(() => {
@@ -191,19 +204,15 @@ export class SharedSession {
                 },
                 onError,
             ),
-            store.watchSession(
+            store.watchSessions(
                 libraryId,
-                SharedSession.SESSION_ID,
-                (s) => {
+                (sessions) => {
                     if (this.stopped) {
                         return;
                     }
-                    this.liveSession.set(s);
-                    if (!s?.active) {
-                        this.leading.set(false);
-                    } else if (s.leaderUid === this.uid) {
-                        this.leading.set(true);
-                    }
+                    this.liveSessions.set(sessions);
+                    const mine = sessions.find((s) => s.leaderUid === this.uid && s.active);
+                    this.leading.set(!!mine);
                 },
                 onError,
             ),
@@ -226,7 +235,7 @@ export class SharedSession {
         this.fire(() =>
             planLeadSession({
                 libraryId: this.libraryId,
-                sessionId: SharedSession.SESSION_ID,
+                sessionId: this.uid,
                 uid: this.uid,
                 displayName: this.deps.displayName,
                 state: {songId, playlistId, transpose},
@@ -242,7 +251,7 @@ export class SharedSession {
         this.fire(() =>
             planUpdateSession({
                 libraryId: this.libraryId,
-                sessionId: SharedSession.SESSION_ID,
+                sessionId: this.uid,
                 uid: this.uid,
                 displayName: this.deps.displayName,
                 state: {songId, playlistId, transpose},
@@ -252,13 +261,30 @@ export class SharedSession {
 
     public stopLeading(): void {
         this.leading.set(false);
-        this.fire(() => planStopSession({libraryId: this.libraryId, sessionId: SharedSession.SESSION_ID}));
+        this.fire(() => planStopSession({libraryId: this.libraryId, sessionId: this.uid}));
     }
 
     public setFollowing(value: boolean): void {
         this.following.set(value);
         if (value) {
-            this.leading.set(false);
+            if (this.leading()) {
+                this.stopLeading();
+            }
+        } else {
+            this.followedLeaderUid.set(null);
+        }
+    }
+
+    /** Follow a specific active leader (or clear with null). Stops own presenting when following someone else. */
+    public followLeader(uid: string | null): void {
+        this.followedLeaderUid.set(uid);
+        if (uid) {
+            if (this.leading()) {
+                this.stopLeading();
+            }
+            this.following.set(true);
+        } else {
+            this.following.set(false);
         }
     }
 

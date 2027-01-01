@@ -172,29 +172,30 @@ class FirestoreSharedStore extends SharedStore {
         );
     }
 
-    public override watchSession(
+    public override watchSessions(
         libraryId: string,
-        sessionId: string,
-        next: (session: RemoteSession | null) => void,
+        next: (sessions: Array<RemoteSession>) => void,
         error: (e: unknown) => void,
     ): Unsubscribe {
         return onSnapshot(
-            doc(this.db, 'libraries', libraryId, 'sessions', sessionId),
-            (snap) => {
-                if (!snap.exists()) {
-                    return next(null);
-                }
-                const data = snap.data({serverTimestamps: 'estimate'});
-                next({
-                    leaderUid: String(data['leaderUid'] ?? ''),
-                    leaderName: String(data['leaderName'] ?? ''),
-                    songId: typeof data['songId'] === 'string' ? data['songId'] : null,
-                    playlistId: typeof data['playlistId'] === 'string' ? data['playlistId'] : null,
-                    transpose: Number(data['transpose'] ?? 0),
-                    updatedAtMs: millis(data['updatedAt']),
-                    active: data['active'] === true,
-                });
-            },
+            collection(this.db, 'libraries', libraryId, 'sessions'),
+            {includeMetadataChanges: true},
+            (snap) =>
+                next(
+                    snap.docs.map((d) => {
+                        const data = d.data({serverTimestamps: 'estimate'});
+                        return {
+                            id: d.id,
+                            leaderUid: String(data['leaderUid'] ?? d.id),
+                            leaderName: String(data['leaderName'] ?? ''),
+                            songId: typeof data['songId'] === 'string' ? data['songId'] : null,
+                            playlistId: typeof data['playlistId'] === 'string' ? data['playlistId'] : null,
+                            transpose: Number(data['transpose'] ?? 0),
+                            updatedAtMs: millis(data['updatedAt']),
+                            active: data['active'] === true,
+                        };
+                    }),
+                ),
             error,
         );
     }

@@ -144,6 +144,7 @@ describe('SharedSession live session', () => {
         expect(follower.isLeader()).toBe(false);
         expect(follower.activeLeader()?.songId).toBe(id);
         expect(follower.activeLeader()?.transpose).toBe(-2);
+        expect(follower.activeLeaders().map((x) => x.leaderUid)).toEqual(['me']);
 
         s.session.publishLive(id, 'pl1', 3);
         await flush();
@@ -153,6 +154,49 @@ describe('SharedSession live session', () => {
         await flush();
         expect(s.session.isLeader()).toBe(false);
         expect(follower.activeLeader()).toBeNull();
+    });
+
+    it('supports multiple active leaders and lets follower choose who to follow', async () => {
+        const s = setup();
+        const a = seed(s, '{title: A}\n[C]a');
+        const b = seed(s, '{title: B}\n[D]b');
+
+        const leaderA = s.session; // me
+        const leaderB = s.make('other');
+        const follower = s.make('third');
+        await flush();
+
+        leaderA.beginLeading(a, null, 0);
+        leaderB.beginLeading(b, null, 2);
+        await flush();
+
+        expect(
+            leaderA
+                .activeLeaders()
+                .map((x) => x.leaderUid)
+                .sort(),
+        ).toEqual(['me', 'other']);
+        expect(
+            follower
+                .activeLeaders()
+                .map((x) => x.leaderUid)
+                .sort(),
+        ).toEqual(['me', 'other']);
+        // follower sees one of them by default
+        expect(follower.activeLeader()?.leaderUid).toBeTruthy();
+
+        follower.followLeader('other');
+        expect(follower.following()).toBe(true);
+        expect(follower.activeLeader()?.leaderUid).toBe('other');
+
+        follower.followLeader('me');
+        expect(follower.activeLeader()?.leaderUid).toBe('me');
+
+        // stop one leader - follower should still see remaining if followed one is gone (falls back)
+        leaderB.stopLeading();
+        await flush();
+        expect(follower.activeLeaders().map((x) => x.leaderUid)).toEqual(['me']);
+        expect(follower.activeLeader()?.leaderUid).toBe('me');
     });
 });
 

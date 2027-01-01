@@ -116,20 +116,25 @@
     >
       <app-icon name="history" />
     </button>
-    @if (session.activeLeader(); as live) { @if (session.isLeader()) {
+    @if (session.activeLeaders().length > 0) {
+      @for (leader of session.activeLeaders(); track leader.leaderUid) {
+        @if (leader.leaderUid === session.uid) {
     <button type="button" class="live-stop" (click)="session.stopLeading()" [title]="t('stopLeading')">
       {{ t('leadingLabel') }}
     </button>
-    } @else {
+        } @else {
     <button
       type="button"
-      [class.following]="session.following()"
-      (click)="session.setFollowing(!session.following())"
-      [title]="t(session.following() ? 'followingTitle' : 'followTitle', {name: live.leaderName})"
+      [class.following]="session.following() && session.activeLeader()?.leaderUid === leader.leaderUid"
+      (click)="session.followLeader(session.following() && session.activeLeader()?.leaderUid === leader.leaderUid ? null : leader.leaderUid)"
+      [title]="t(session.following() && session.activeLeader()?.leaderUid === leader.leaderUid ? 'followingTitle' : 'followTitle', {name: leader.leaderName})"
     >
-      {{ t(session.following() ? 'followingLabel' : 'followLabel', {name: live.leaderName}) }}
+      {{ t(session.following() && session.activeLeader()?.leaderUid === leader.leaderUid ? 'followingLabel' : 'followLabel', {name: leader.leaderName}) }}
     </button>
-    } } @else {
+        }
+      }
+    }
+    @if (!session.isLeader()) {
     <button
       type="button"
       (click)="session.beginLeading(song().id, library.activePlaylistId(), semitones())"

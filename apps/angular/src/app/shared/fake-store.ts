@@ -4,6 +4,7 @@ import {
     type RemoteMembership,
     type RemotePlaylist,
     type RemoteRevision,
+    type RemoteSession,
     type RemoteSong,
     SharedStore,
     type Unsubscribe,
@@ -188,27 +189,22 @@ export class FakeSharedStore extends SharedStore {
         );
     }
 
-    public override watchSession(
-        libraryId: string,
-        sessionId: string,
-        next: (session: import('./shared-store').RemoteSession | null) => void,
-    ): Unsubscribe {
-        const path = `libraries/${libraryId}/sessions/${sessionId}`;
-        return this.watch(() => {
-            const d = this.docs.get(path);
-            if (!d) {
-                return next(null);
-            }
-            next({
-                leaderUid: (d['leaderUid'] as string) ?? '',
-                leaderName: (d['leaderName'] as string) ?? '',
-                songId: (d['songId'] as string | null) ?? null,
-                playlistId: (d['playlistId'] as string | null) ?? null,
-                transpose: Number(d['transpose'] ?? 0),
-                updatedAtMs: (d['updatedAt'] as number) ?? null,
-                active: d['active'] === true,
-            });
-        });
+    public override watchSessions(libraryId: string, next: (sessions: Array<RemoteSession>) => void): Unsubscribe {
+        const base = `libraries/${libraryId}/sessions`;
+        return this.watch(() =>
+            next(
+                this.children(base).map(([id, d]) => ({
+                    id,
+                    leaderUid: (d['leaderUid'] as string) ?? id,
+                    leaderName: (d['leaderName'] as string) ?? '',
+                    songId: (d['songId'] as string | null) ?? null,
+                    playlistId: (d['playlistId'] as string | null) ?? null,
+                    transpose: Number(d['transpose'] ?? 0),
+                    updatedAtMs: (d['updatedAt'] as number) ?? null,
+                    active: d['active'] === true,
+                })),
+            ),
+        );
     }
 
     private watch(emit: () => void): Unsubscribe {
