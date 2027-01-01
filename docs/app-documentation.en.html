@@ -254,11 +254,11 @@
         <table>
           <thead><tr><th>Area</th><th>Contents</th></tr></thead>
           <tbody>
-            <tr><td>Top bar</td><td>Menu button <span class="kbd">☰</span> and the app name.</td></tr>
-            <tr><td>Sidebar – top</td><td>Account / sign-in, library switcher, sync status, search field, <strong>New song</strong>, <strong>Import</strong>, <strong>Select</strong>, playlist selector, the <strong>＋</strong> button (new playlist) and the <strong>▾</strong> arrow with the playlist actions menu.</td></tr>
+            <tr><td>Top bar</td><td>Menu button <span class="kbd">☰</span>, the app name, and a <strong>quick whole-library song search</strong> (independent of the selected playlist) with autocomplete. Enter opens the first match, Escape closes it; picking a result switches to the whole library and shows the song.</td></tr>
+            <tr><td>Sidebar – top</td><td>Account / sign-in, library switcher, sync status, search field (filters the current list), <strong>New song</strong>, <strong>Import</strong>, <strong>Select</strong>, playlist selector, the <strong>＋</strong> button (new playlist) and the <strong>▾</strong> arrow with the playlist actions menu.</td></tr>
             <tr><td>Sidebar – list</td><td>Songs (title + subtitle), checkboxes in selection mode, reorder arrows in a playlist, restore demo songs button.</td></tr>
             <tr><td>Sidebar – footer</td><td>App version (<code>YYYY.MM.DD.N</code>) and short commit id; hover to see the build time. Compare it with the latest release tag on GitHub to check you run the current version.</td></tr>
-            <tr><td>Main area</td><td>Song view with toolbar, or editor with source and preview; the toolbar opens/closes via the tools icon.</td></tr>
+            <tr><td>Main area</td><td>Song view with toolbar, or editor with source and preview; the toolbar opens/closes via the tools icon (hidden by default on mobile/touch).</td></tr>
           </tbody>
         </table>
       </div>
@@ -294,7 +294,7 @@ TRALALA TRALALA
           </tbody>
         </table>
       </div>
-      <p><strong>Transposition</strong> changes only chord symbols; lyrics, headings, subtitle and other directives remain untouched. Unrecognized symbols (e.g. <code>N.C.</code>) are left as they are.</p>
+      <p><strong>Transposition</strong> changes only chord symbols; lyrics, headings, subtitle and other directives remain untouched. Unrecognized symbols (e.g. <code>N.C.</code>) are left as they are. Czech/German notation is supported (<code>H</code> = B, <code>B</code> = Bb) and is preserved when transposing.</p>
       <p class="note"><strong>Details:</strong> <a href="prd/0001-song-presenter.md">PRD 0001</a> and <code>README.md</code> in the repository root.</p>
     </section>
 
@@ -365,14 +365,14 @@ TRALALA TRALALA
 
     <section id="prezentace">
       <h2>8. Presenting a song</h2>
-      <p>The main view displays the title, subtitle and lyrics with chords. The <strong>Tools</strong> icon at the top left opens the toolbar:</p>
+      <p>The main view displays the title, subtitle and lyrics with chords. The <strong>Tools</strong> icon opens the toolbar:</p>
       <div class="table-wrap">
         <table>
           <thead><tr><th>Control</th><th>Function</th></tr></thead>
           <tbody>
             <tr><td><strong>Fit to page</strong></td><td>Automatically finds the largest font size and column count (1–3) so the whole song fits one screen without scrolling; shows the computed size in px. Turn it off to set the font size manually with <code>A−</code> / <code>A+</code> and allow scrolling.</td></tr>
             <tr><td><strong>Capital letters</strong></td><td>Switches song lyrics to uppercase (chord symbols keep their original casing).</td></tr>
-            <tr><td><strong>Transpose</strong> <span class="kbd">♭</span> <span class="kbd">♯</span></td><td>Shifts all chords down / up by one semitone; the reset button restores the original key. Transposition resets when changing songs (or follows the live session leader).</td></tr>
+            <tr><td><strong>Transpose</strong> <span class="kbd">♭</span> <span class="kbd">♯</span></td><td>Shifts all chords down / up by one semitone; the reset button restores the original key. The <strong>Apply transposition</strong> button (floppy-disk icon, shown only while transpose ≠ 0) writes the transposed chords into the song source and resets transposition to 0. Transposition resets when changing songs (or follows the live session leader).</td></tr>
             <tr><td><strong>Fullscreen</strong></td><td>Toggles fullscreen mode (unavailable e.g. in iPhone Safari; installing the PWA hides browser bars).</td></tr>
             <tr><td><strong>Keep screen on</strong></td><td>Uses Screen Wake Lock to prevent the display from sleeping during presentation (on by default where supported).</td></tr>
             <tr><td><strong>Language</strong></td><td>Switches the UI between Czech and English (see UI language).</td></tr>
@@ -383,7 +383,7 @@ TRALALA TRALALA
           </tbody>
         </table>
       </div>
-      <p>On phones the <strong>Edit</strong> icon stays visible next to the Tools icon, so a song can be edited without opening the toolbar. <strong>Help</strong> sits at the right end of the toolbar.</p>
+      <p>On mobile and touch devices the toolbar is hidden by default (off-canvas drawer) so it does not cover the song – open it with the <strong>Tools</strong> icon (including landscape). Quick actions remain available: <strong>Edit</strong> and <strong>transpose</strong> <span class="kbd">♭</span>/<span class="kbd">♯</span> (plus apply when active). <strong>Help</strong> sits at the right end of the toolbar.</p>
       <p>Switching between songs uses a subtle slide animation (respecting <code>prefers-reduced-motion</code>).</p>
     </section>
 

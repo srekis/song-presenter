@@ -254,11 +254,11 @@
         <table>
           <thead><tr><th>Oblast</th><th>Co obsahuje</th></tr></thead>
           <tbody>
-            <tr><td>Horní lišta</td><td>Tlačítko menu <span class="kbd">☰</span> a název aplikace.</td></tr>
-            <tr><td>Levý panel – horní část</td><td>Přihlášení / účet, přepínač knihovny, stav synchronizace, vyhledávací pole, tlačítka <strong>Nová píseň</strong>, <strong>Import</strong>, <strong>Vybrat</strong>, výběr playlistu, tlačítko <strong>＋</strong> (nový playlist) a šipka <strong>▾</strong> s nabídkou správy playlistů.</td></tr>
+            <tr><td>Horní lišta</td><td>Tlačítko menu <span class="kbd">☰</span>, název aplikace a <strong>rychlé vyhledávání písně v celé knihovně</strong> (nezávislé na vybraném playlistu) s našeptávačem. Enter otevře první shodu, Escape hledání zavře; výběr přepne na celou knihovnu a zobrazí píseň.</td></tr>
+            <tr><td>Levý panel – horní část</td><td>Přihlášení / účet, přepínač knihovny, stav synchronizace, vyhledávací pole (filtr aktuálního seznamu), tlačítka <strong>Nová píseň</strong>, <strong>Import</strong>, <strong>Vybrat</strong>, výběr playlistu, tlačítko <strong>＋</strong> (nový playlist) a šipka <strong>▾</strong> s nabídkou správy playlistů.</td></tr>
             <tr><td>Levý panel – seznam</td><td>Písně (název + podnadpis), zaškrtávací pole v režimu výběru, šipky pro řazení v playlistu, tlačítko pro obnovení ukázkových písní.</td></tr>
             <tr><td>Levý panel – patička</td><td>Verze aplikace (<code>RRRR.MM.DD.N</code>) a zkrácené id commitu; po najetí myší se zobrazí čas buildu. Porovnáním s posledním release tagem na GitHubu zjistíš, zda máš aktuální verzi.</td></tr>
-            <tr><td>Hlavní plocha</td><td>Zobrazení písně s nástrojovou lištou, nebo editor se zdrojem a náhledem; po klepnutí na ikonu nástrojů se lišta otevírá / zavírá.</td></tr>
+            <tr><td>Hlavní plocha</td><td>Zobrazení písně s nástrojovou lištou, nebo editor se zdrojem a náhledem; lišta se otevírá/zavírá ikonou nástrojů (na mobilu/dotyku je ve výchozím stavu skrytá).</td></tr>
           </tbody>
         </table>
       </div>
@@ -294,7 +294,7 @@ TRALALA TRALALA
           </tbody>
         </table>
       </div>
-      <p>Při <strong>transpozici</strong> se mění pouze akordy; text, nadpisy, podnadpis i ostatní direktivy zůstávají nedotčené. Neznámé akordy (např. <code>N.C.</code>) se ponechávají tak, jak jsou.</p>
+      <p>Při <strong>transpozici</strong> se mění pouze akordy; text, nadpisy, podnadpis i ostatní direktivy zůstávají nedotčené. Neznámé akordy (např. <code>N.C.</code>) se ponechávají tak, jak jsou. Podporováno je i české/německé značení (<code>H</code> = B, <code>B</code> = Bb) a při transpozici se zachovává.</p>
       <p class="note"><strong>Podrobnosti:</strong> <a href="prd/0001-song-presenter.md">PRD 0001</a> a <code>README.md</code> v kořeni repozitáře.</p>
     </section>
 
@@ -365,14 +365,14 @@ TRALALA TRALALA
 
     <section id="prezentace">
       <h2>8. Prezentace písně</h2>
-      <p>Hlavní zobrazení ukazuje název, podnadpis a text s akordy. Ikona <strong>Nástroje</strong> (vlevo nahoře) otevře lištu nástrojů:</p>
+      <p>Hlavní zobrazení ukazuje název, podnadpis a text s akordy. Ikona <strong>Nástroje</strong> otevře lištu nástrojů:</p>
       <div class="table-wrap">
         <table>
           <thead><tr><th>Ovládání</th><th>Funkce</th></tr></thead>
           <tbody>
             <tr><td><strong>Přizpůsobit stránce</strong></td><td>Automaticky hledá největší velikost písma a počet sloupců (1–3), aby se celá píseň vešla na jednu obrazovku bez posouvání. Zobrazí vypočtenou velikost v px. Vypnutím lze velikost písma ručně zvětšovat / zmenšovat (<code>A−</code> / <code>A+</code>) a píseň pak případně posouvat.</td></tr>
             <tr><td><strong>Velká písmena</strong></td><td>Přepne text písně do verzálek (akordy zůstávají v původním zápisu).</td></tr>
-            <tr><td><strong>Transpozice</strong> <span class="kbd">♭</span> <span class="kbd">♯</span></td><td>Posune všechny akordy o půl tónu dolů / nahoru; tlačítko resetu vrátí původní tóninu. Transpozice se resetuje při změně písně (nebo převezme hodnotu od vedoucího živé relace).</td></tr>
+            <tr><td><strong>Transpozice</strong> <span class="kbd">♭</span> <span class="kbd">♯</span></td><td>Posune všechny akordy o půl tónu dolů / nahoru; tlačítko resetu vrátí původní tóninu. Tlačítko <strong>Zapsat transpozici</strong> (ikona diskety, zobrazí se jen když je transpozice ≠ 0) přepíše akordy přímo do písně a vynuluje transpozici. Transpozice se resetuje při změně písně (nebo převezme hodnotu od vedoucího živé relace).</td></tr>
             <tr><td><strong>Celá obrazovka</strong></td><td>Přepne režim celé obrazovky (není dostupný např. v iPhone Safari – po instalaci PWA se lišty skryjí).</td></tr>
             <tr><td><strong>Nezhasínat</strong></td><td>Pomocí Screen Wake Lock brání uspání obrazovky při prezentaci (výchozí zapnuto, pokud prohlížeč podporuje).</td></tr>
             <tr><td><strong>Jazyk</strong></td><td>Přepne rozhraní mezi češtinou a angličtinou (viz Jazyk rozhraní).</td></tr>
@@ -383,7 +383,7 @@ TRALALA TRALALA
           </tbody>
         </table>
       </div>
-      <p>Na telefonu zůstává ikona <strong>Upravit</strong> viditelná vedle ikony nástrojů, takže píseň jde upravit bez otevření panelu. <strong>Nápověda</strong> je na pravém konci panelu nástrojů.</p>
+      <p>Na mobilu a dotykových zařízeních je nástrojová lišta ve výchozím stavu skrytá (vysouvací panel), aby nezakrývala píseň – otevře se ikonou <strong>Nástroje</strong> (platí i na šířku). Rychlé akce zůstávají stále dostupné: <strong>Upravit</strong> a <strong>transpozice</strong> <span class="kbd">♭</span>/<span class="kbd">♯</span> (včetně zapsání transpozice, když je aktivní). <strong>Nápověda</strong> je na pravém konci panelu nástrojů.</p>
       <p>Při přechodu mezi písněmi se použije jemný animovaný přechod (respektuje nastavení <code>prefers-reduced-motion</code>).</p>
     </section>
 
